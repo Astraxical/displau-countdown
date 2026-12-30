@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>New Year Countdown · UTC+5 · 365 Days</title>
+<title>New Year Countdown · +5 · 365 Days</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
@@ -188,12 +188,12 @@ function formatTime(ms) {
 
 /** Color gradient: green (full) → yellow → orange → red → dark red (empty) */
 const COLOR_STOPS = [
-  { ratio: 1.0, color: '#00ff00' },   // green
-  { ratio: 0.66, color: '#ccff00' },  // yellow-green
-  { ratio: 0.5, color: '#ffcc00' },   // yellow
-  { ratio: 0.25, color: '#ff6600' },  // orange
-  { ratio: 0.0, color: '#ff0000' },   // red
-  { ratio: -0.5, color: '#8b0000' }   // dark red
+  { ratio: 1.0, color: '#00ff00' },
+  { ratio: 0.66, color: '#ccff00' },
+  { ratio: 0.5, color: '#ffcc00' },
+  { ratio: 0.25, color: '#ff6600' },
+  { ratio: 0.0, color: '#ff0000' },
+  { ratio: -0.5, color: '#8b0000' }
 ]];
 
 function interpolateColor(c1, c2, t) {
@@ -202,16 +202,14 @@ function interpolateColor(c1, c2, t) {
   const r = Math.round(r1 + (r2 - r1) * t);
   const g = Math.round(g1 + (g2 - g1) * t);
   const b = Math.round(b1 + (b2 - b1) * t);
-  return `#${r.toString(16).padStart(2,'0')}{g.toString(16).padStart(2,'0')}{b.toString(16).padStart(2,'0')}`;
+  return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
 }
 
 function getColorForRatio(ratio) {
-  // Clamp ratio to [0, 1] for normal countdown; negative goes into dark red
   if (ratio >= 1.0) return COLOR_STOPS[0].color;
-  if (ratio <= 0.0) return COLOR_STOPS[4].color; // red at zero
-  if (ratio < 0) return COLOR_STOPS[5].color; // dark red past zero
+  if (ratio <= 0.0) return COLOR_STOPS[4].color;
+  if (ratio < 0) return COLOR_STOPS[5].color;
 
-  // Find the two stops to interpolate between
   for (let i = 0; i < COLOR_STOPS.length - 1; i++) {
     const a = COLOR_STOPS[i];
     const b = COLOR_STOPS[i + 1];
@@ -224,20 +222,19 @@ function getColorForRatio(ratio) {
 }
 
 const DIGIT_SEGMENTS = [
-  [1,1,1,1,1,1,0], // 0
-  [0,1,1,0,0,0,0], // 1
-  [1,1,0,1,1,0,1], // 2
-  [1,1,1,1,0,0,1], // 3
-  [0,1,1,0,0,1,1], // 4
-  [1,0,1,1,0,1,1], // 5
-  [1,0,1,1,1,1,1], // 6
-  [1,1,1,0,0,0,0], // 7
-  [1,1,1,1,1,1,1], // 8
-  [1,1,1,1,0,1,1]  // 9
+  [1,1,1,1,1,1,0],
+  [0,1,1,0,0,0,0],
+  [1,1,0,1,1,0,1],
+  [1,1,1,1,0,0,1],
+  [0,1,1,0,0,1,1],
+  [1,0,1,1,0,1,1],
+  [1,0,1,1,1,1,1],
+  [1,1,1,0,0,0,0],
+  [1,1,1,1,1,1,1],
+  [1,1,1,1,0,1,1]
 ];
 
 let lastShape = null;
-let lastColor = null;
 
 function buildDigit(value) {
   const seg = document.createElement('div');
