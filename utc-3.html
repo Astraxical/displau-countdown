@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>New Year Countdown · -3 · 364 Days</title>
+<title>-3 Countdown</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
@@ -18,27 +18,21 @@
     font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, sans-serif;
     overflow: hidden;
   }
-  h1 {
-    margin-bottom: 0.25rem;
-    font-size: clamp(1rem, 3vw, 1.5rem);
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    background: linear-gradient(135deg, #ffffff 0%, #b967ff 50%, #ff0f3f 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 15px rgba(185, 103, 255, 0.3));
-  }
-  .sub {
-    margin-bottom: 1.5rem;
-    font-size: 0.8rem;
-    color: #a0a0b0;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+
+  /* ===== FIREWORKS CANVAS (behind the countdown) ===== */
+  #fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
   }
 
   /* ===== 7-SEGMENT DISPLAY ===== */
   .display-wrap {
+    position: relative;
+    z-index: 2;
     width: 100%;
     max-width: 100vw;
     overflow: visible;
@@ -96,7 +90,6 @@
     background: var(--seg-color);
     box-shadow: 0 0 10px var(--seg-color), 0 0 20px var(--seg-color);
   }
-  /* Decimal separator — bigger and lower so it clearly reads as .cc */
   .decimal {
     width: 1.6vw;
     height: 12vw;
@@ -137,7 +130,7 @@
     .seg-f { top: 1.2vw; left: 0; }
   }
 
-  /* ===== CELEBRATION / PAUSE STATE ===== */
+  /* ===== PAUSE STATE ===== */
   body.reset {
     animation: resetPulse 2s ease-in-out infinite;
   }
@@ -145,27 +138,30 @@
     0%, 100% { filter: hue-rotate(0deg); }
     50% { filter: hue-rotate(45deg); }
   }
-  .reset-hint {
+  .pause-hint {
+    position: relative;
+    z-index: 2;
     margin-top: 1.5rem;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     color: #ffcc00;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     text-align: center;
     max-width: 80vw;
+    opacity: 0;
+    transition: opacity 0.3s;
   }
-  .reset-hint.muted { color: #606070; opacity: 0.7; }
+  .pause-hint.visible { opacity: 1; }
 </style>
 </head>
 <body>
-<h1>New Year</h1>
-<div class="sub">Pauses 1 day at zero · then resets to 364 days · -3</div>
+<canvas id="fx"></canvas>
 
 <div class="display-wrap">
   <div class="display" id="display"></div>
 </div>
 
-<div class="reset-hint muted" id="resetHint">—</div>
+<div class="pause-hint" id="pauseHint"></div>
 
 <script>
 /** Format: MM:SS.cc — hundredths (2 digits), dynamic leading-unit stripping */
@@ -188,14 +184,13 @@ function formatTime(ms) {
   }
 }
 
-/** Color gradient: green (full) → yellow → orange → red → dark red (empty) */
+/** Color gradient: green (full) → yellow → orange → red (empty) */
 const COLOR_STOPS = [
   { ratio: 1.0, color: '#00ff00' },
   { ratio: 0.66, color: '#ccff00' },
   { ratio: 0.5, color: '#ffcc00' },
   { ratio: 0.25, color: '#ff6600' },
-  { ratio: 0.0, color: '#ff0000' },
-  { ratio: -0.5, color: '#8b0000' }
+  { ratio: 0.0, color: '#ff0000' }
 ];
 
 function interpolateColor(c1, c2, t) {
@@ -210,7 +205,7 @@ function interpolateColor(c1, c2, t) {
 
 function getColorForRatio(ratio) {
   if (ratio >= 1.0) return COLOR_STOPS[0].color;
-  if (ratio <= 0.0) return COLOR_STOPS[4].color;
+  if (ratio <= 0.0) return COLOR_STOPS[COLOR_STOPS.length - 1].color;
   for (let i = 0; i < COLOR_STOPS.length - 1; i++) {
     const a = COLOR_STOPS[i];
     const b = COLOR_STOPS[i + 1];
@@ -219,7 +214,7 @@ function getColorForRatio(ratio) {
       return interpolateColor(a.color, b.color, t);
     }
   }
-  return COLOR_STOPS[4].color;
+  return COLOR_STOPS[COLOR_STOPS.length - 1].color;
 }
 
 const DIGIT_SEGMENTS = [
@@ -339,7 +334,6 @@ function updateDisplay(timeStr, color) {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAUSE_MS = DAY_MS;       // hold at zero for 1 day
-const RESET_MS = 364 * DAY_MS; // reset to 364 days
 const TZ_OFFSET = -3;
 
 let targetTime = 0;
@@ -352,13 +346,19 @@ function tzLabel() {
   return 'UTC' + s + Math.abs(TZ_OFFSET);
 }
 
-/** Next New Year (Jan 1 00:00) in this timezone, as epoch ms */
-function initTarget() {
-  const now = new Date();
-  const year = now.getUTCFullYear() + 1;
-  targetTime = Date.UTC(year, 0, 1, 0, 0, 0, 0) - TZ_OFFSET * 3600000;
-  cycleTotal = Math.max(0, targetTime - Date.now());
-  if (cycleTotal === 0) cycleTotal = RESET_MS;
+/**
+ * Next calendar New Year (Jan 1 00:00 in this timezone) strictly after `nowMs`.
+ * Targets the real Jan 1, so the cycle is automatically 365 or 366 days
+ * (leap-year aware).
+ */
+function nextNewYear(nowMs) {
+  let year = new Date(nowMs).getUTCFullYear();
+  let target = Date.UTC(year, 0, 1, 0, 0, 0, 0) - TZ_OFFSET * 3600000;
+  if (target <= nowMs) {
+    year += 1;
+    target = Date.UTC(year, 0, 1, 0, 0, 0, 0) - TZ_OFFSET * 3600000;
+  }
+  return target;
 }
 
 function fitDisplay() {
@@ -372,47 +372,163 @@ function fitDisplay() {
   }
 }
 
+/* ===================== FIREWORKS ===================== */
+const fxCanvas = document.getElementById('fx');
+const fx = fxCanvas.getContext('2d');
+let fxRunning = false;
+let rockets = [];
+let sparks = [];
+let fxRaf = 0;
+let fxFrame = 0;
+
+function resizeFx() {
+  fxCanvas.width = window.innerWidth;
+  fxCanvas.height = window.innerHeight;
+}
+resizeFx();
+
+function launchRocket() {
+  rockets.push({
+    x: Math.random() * fxCanvas.width,
+    y: fxCanvas.height,
+    vx: (Math.random() - 0.5) * 3,
+    vy: -(7 + Math.random() * 6),
+    hue: Math.floor(Math.random() * 360),
+    life: 40 + Math.floor(Math.random() * 50)
+  });
+}
+
+function explode(x, y, hue) {
+  const burst = 30 + Math.floor(Math.random() * 30);
+  for (let i = 0; i < burst; i++) {
+    const a = (Math.PI * 2 * i) / burst;
+    const sp = 1.5 + Math.random() * 4.5;
+    sparks.push({
+      x: x, y: y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      hue: hue + Math.floor(Math.random() * 40 - 20),
+      life: 45 + Math.floor(Math.random() * 40)
+    });
+  }
+}
+
+function fxStep() {
+  // fade previous frame
+  fx.globalCompositeOperation = 'destination-out';
+  fx.fillStyle = 'rgba(0,0,0,0.12)';
+  fx.fillRect(0, 0, fxCanvas.width, fxCanvas.height);
+  fx.globalCompositeOperation = 'source-over';
+
+  // rockets
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+    r.x += r.vx;
+    r.y += r.vy;
+    r.vy += 0.03;
+    r.life--;
+    fx.fillStyle = 'hsl(' + r.hue + ',100%,70%)';
+    fx.beginPath();
+    fx.arc(r.x, r.y, 2, 0, Math.PI * 2);
+    fx.fill();
+    if (r.life <= 0 || r.y < fxCanvas.height * 0.15) {
+      explode(r.x, r.y, r.hue);
+      rockets.splice(i, 1);
+    }
+  }
+
+  // sparks
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.05;
+    p.vx *= 0.99;
+    p.life--;
+    fx.globalAlpha = Math.max(0, p.life / 60);
+    fx.fillStyle = 'hsl(' + p.hue + ',100%,60%)';
+    fx.beginPath();
+    fx.arc(p.x, p.y, 1.6, 0, Math.PI * 2);
+    fx.fill();
+    fx.globalAlpha = 1;
+    if (p.life <= 0) sparks.splice(i, 1);
+  }
+
+  // cap sparks so it never eats performance all day
+  if (sparks.length > 900) sparks.splice(0, sparks.length - 900);
+
+  // launch a new rocket occasionally
+  fxFrame++;
+  if (fxFrame % 18 === 0) launchRocket();
+
+  fxRaf = requestAnimationFrame(fxStep);
+}
+
+function startFireworks() {
+  if (fxRunning) return;
+  fxRunning = true;
+  launchRocket();
+  launchRocket();
+  fxRaf = requestAnimationFrame(fxStep);
+}
+function stopFireworks() {
+  if (!fxRunning) return;
+  fxRunning = false;
+  cancelAnimationFrame(fxRaf);
+  rockets = [];
+  sparks = [];
+  fx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+}
+/* =================== /FIREWORKS =================== */
+
 function tick() {
   const now = Date.now();
 
   if (inPause) {
     if (now >= pausedUntil) {
-      // 1-day celebration over — start the 364-day countdown
+      // 1-day celebration over — target the next real New Year (leap-year aware)
       inPause = false;
-      targetTime = now + RESET_MS;
-      cycleTotal = RESET_MS;
+      stopFireworks();
+      targetTime = nextNewYear(now);
+      cycleTotal = targetTime - now;
       document.body.classList.remove('reset');
-      document.getElementById('resetHint').textContent = '—';
-      document.getElementById('resetHint').classList.add('muted');
+      const hint = document.getElementById('pauseHint');
+      hint.classList.remove('visible');
+      hint.textContent = '';
     } else {
-      // Hold at 00:00.00 during the 1-day pause
+      // Hold at 00:00.00 during the pause, fireworks playing
       const pauseLeft = pausedUntil - now;
       updateDisplay('00:00.00', getColorForRatio(0));
-      document.getElementById('resetHint').classList.remove('muted');
-      document.getElementById('resetHint').textContent = '🎉 New Year! Resuming in ' + formatTime(pauseLeft) + '…';
-      document.title = '🎉 ' + tzLabel() + ' · pausing for New Year';
+      const hint = document.getElementById('pauseHint');
+      hint.classList.add('visible');
+      hint.textContent = '🎆 Pausing · resuming in ' + formatTime(pauseLeft);
+      document.title = tzLabel() + ' · pausing';
       return;
     }
   }
 
-  if (!targetTime) initTarget();
+  if (!targetTime) {
+    targetTime = nextNewYear(now);
+    cycleTotal = targetTime - now;
+  }
   let remaining = targetTime - now;
 
   if (remaining <= 0) {
-    // New Year reached — pause for 1 day, then reset to 364 days
+    // Reached zero — start the 1-day pause with fireworks
     inPause = true;
     pausedUntil = now + PAUSE_MS;
     document.body.classList.add('reset');
+    startFireworks();
     remaining = 0;
   }
 
   const ratio = cycleTotal > 0 ? remaining / cycleTotal : 0;
   const color = getColorForRatio(ratio);
   updateDisplay(formatTime(Math.max(0, remaining)), color);
-  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year · ' + tzLabel();
+  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · ' + tzLabel();
 }
 
-window.addEventListener('resize', function() { lastShape = null; fitDisplay(); });
+window.addEventListener('resize', function() { lastShape = null; fitDisplay(); resizeFx(); });
 
 tick();
 setInterval(tick, 30);
