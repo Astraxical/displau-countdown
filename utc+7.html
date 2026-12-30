@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>New Year Countdown · UTC+7 · 365 Days</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: #0a0a0f;
+    color: #fff;
+    font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+  }
+  h1 {
+    margin-bottom: 0.25rem;
+    font-size: clamp(1rem, 3vw, 1.5rem);
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #ffffff 0%, #b967ff 50%, #ff0f3f 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 15px rgba(185, 103, 255, 0.3));
+  }
+  .sub {
+    margin-bottom: 0.5rem;
+    font-size: 0.8rem;
+    color: #a0a0b0;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ===== UTC OFFSET CAROUSEL ===== */
+  .tz-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+    padding: 0 1rem;
+    height: 44px;
+    overflow: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tz-track {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+    will-change: transform;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .tz-chip {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #a0a0b0;
+    border-radius: 999px;
+    padding: 0.32rem 0.85rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+  .tz-chip:hover {
+    border-color: rgba(185, 103, 255, 0.4);
+    color: #fff;
+    transform: translateY(-2px);
+  }
+  .tz-chip.active {
+    background: #b967ff;
+    border-color: #b967ff;
+    color: #000;
+    box-shadow: 0 0 15px #b967ff, 0 0 30px #b967ff;
+    transform: scale(1.12);
+  }
+
+  /* ===== 7-SEGMENT DISPLAY ===== */
+  .display-wrap {
+    width: 100%;
+    max-width: 100vw;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+  }
+  .display {
+    display: flex;
+    gap: 0.7vw;
+    justify-content: center;
+    align-items: center;
+    transform-origin: center;
+    will-change: transform;
+  }
+  .segment {
+    width: 5.5vw;
+    height: 9.5vw;
+    position: relative;
+  }
+  .segment-part {
+    position: absolute;
+    background: #2a1a2e;
+    transition: background 0.08s;
+  }
+  .segment-part.on {
+    background: #b967ff;
+    box-shadow: 0 0 10px #b967ff, 0 0 20px #b967ff;
+  }
+  .seg-a, .seg-d, .seg-g { width: 3.8vw; height: 0.7vw; left: 0.85vw; clip-path: polygon(0.5vw 0, 100% 0, 100% 100%, 0.5vw 100%, 0 50%); }
+  .seg-a { top: 0; }
+  .seg-d { bottom: 0; }
+  .seg-g { top: 4.4vw; }
+  .seg-b, .seg-c, .seg-e, .seg-f { width: 0.7vw; height: 3.8vw; clip-path: polygon(0 0.5vw, 50% 0, 100% 0.5vw, 100% 100%, 50% 95%, 0 100%); }
+  .seg-b { top: 0.5vw; right: 0; }
+  .seg-c { bottom: 0.5vw; right: 0; }
+  .seg-e { bottom: 0.5vw; left: 0; }
+  .seg-f { top: 0.5vw; left: 0; }
+  .colon {
+    width: 1.3vw;
+    height: 9.5vw;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1.6vw;
+  }
+  .colon-dot {
+    width: 1vw;
+    height: 1vw;
+    border-radius: 50%;
+    background: #2a1a2e;
+    transition: background 0.08s;
+  }
+  .colon-dot.on {
+    background: #b967ff;
+    box-shadow: 0 0 10px #b967ff, 0 0 20px #b967ff;
+  }
+  /* Decimal separator — bigger and lower so it clearly reads as .cc */
+  .decimal {
+    width: 1.3vw;
+    height: 9.5vw;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 0.6vw;
+    margin-left: 0.3vw;
+  }
+  .decimal-dot {
+    width: 1.6vw;
+    height: 1.6vw;
+    border-radius: 50%;
+    background: #2a1a2e;
+    transition: background 0.08s;
+  }
+  .decimal-dot.on {
+    background: #b967ff;
+    box-shadow: 0 0 14px #b967ff, 0 0 28px #b967ff;
+  }
+  .minus-sign { display: inline-flex; justify-content: center; align-items: center; margin-right: 0.5vw; }
+  .minus-bar { width: 2vw; height: 0.6vw; background: #ff0f3f; border-radius: 2px; box-shadow: 0 0 8px #ff0f3f; }
+
+  @media (max-width: 768px) {
+    .segment { width: 12vw; height: 20vw; }
+    .seg-a, .seg-d, .seg-g { width: 8vw; height: 1.4vw; left: 2vw; }
+    .seg-g { top: 9.3vw; }
+    .seg-b, .seg-c, .seg-e, .seg-f { width: 1.4vw; height: 8vw; }
+    .colon, .decimal { width: 2.6vw; height: 20vw; gap: 3.2vw; padding-bottom: 1.2vw; }
+    .colon-dot, .decimal-dot { width: 2vw; height: 2vw; }
+    .decimal-dot { width: 3vw; height: 3vw; }
+    .seg-a, .seg-d, .seg-g { clip-path: polygon(1vw 0, 100% 0, 100% 100%, 1vw 100%, 0 50%); }
+    .seg-b, .seg-c, .seg-e, .seg-f { clip-path: polygon(0 1vw, 50% 0, 100% 1vw, 100% 100%, 50% 90%, 0 100%); }
+  }
+
+  /* ===== EXPIRED / RESET STATE ===== */
+  body.reset {
+    animation: resetPulse 2s ease-in-out infinite;
+  }
+  @keyframes resetPulse {
+    0%, 100% { filter: hue-rotate(0deg); }
+    50% { filter: hue-rotate(45deg); }
+  }
+  .reset-hint {
+    margin-top: 1.5rem;
+    font-size: 0.75rem;
+    color: #606070;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+</style>
+</head>
+<body>
+<h1>New Year</h1>
+<div class="sub">Resets to 365 days when done · MM:SS.cc · +7</div>
+
+<div class="tz-wrap" id="tzWrap">
+  <div class="tz-track" id="tzTrack"></div>
+</div>
+
+<div class="display-wrap">
+  <div class="display" id="display"></div>
+</div>
+
+<div class="reset-hint" id="resetHint">—</div>
+
+<script>
+/** Format: MM:SS.cc — hundredths (2 digits), dynamic leading-unit stripping */
+function formatTime(ms) {
+  if (ms < 0) ms = 0;
+  const totalSeconds = Math.floor(ms / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const centiseconds = Math.floor((ms % 1000) / 10);
+  const p2 = (n) => String(n).padStart(2, '0');
+
+  if (days > 0) {
+    return days + ':' + p2(hours) + ':' + p2(minutes) + ':' + p2(seconds) + '.' + p2(centiseconds);
+  } else if (hours > 0) {
+    return hours + ':' + p2(minutes) + ':' + p2(seconds) + '.' + p2(centiseconds);
+  } else {
+    return p2(minutes) + ':' + p2(seconds) + '.' + p2(centiseconds);
+  }
+}
+
+const DIGIT_SEGMENTS = [
+  [1,1,1,1,1,1,0], // 0
+  [0,1,1,0,0,0,0], // 1
+  [1,1,0,1,1,0,1], // 2
+  [1,1,1,1,0,0,1], // 3
+  [0,1,1,0,0,1,1], // 4
+  [1,0,1,1,0,1,1], // 5
+  [1,0,1,1,1,1,1], // 6
+  [1,1,1,0,0,0,0], // 7
+  [1,1,1,1,1,1,1], // 8
+  [1,1,1,1,0,1,1]  // 9
+];
+
+let lastShape = null;
+
+function buildDigit(value) {
+  const seg = document.createElement('div');
+  seg.className = 'segment';
+  const pattern = DIGIT_SEGMENTS[value] || DIGIT_SEGMENTS[0];
+  const order = ['a','b','c','d','e','f','g'];
+  pattern.forEach((on, i) => {
+    const part = document.createElement('div');
+    part.className = 'segment-part seg-' + order[i];
+    if (on) part.classList.add('on');
+    seg.appendChild(part);
+  });
+  return seg;
+}
+
+function buildColon() {
+  const c = document.createElement('div');
+  c.className = 'colon';
+  const d1 = document.createElement('div'); d1.className = 'colon-dot';
+  const d2 = document.createElement('div'); d2.className = 'colon-dot';
+  c.appendChild(d1); c.appendChild(d2);
+  return c;
+}
+
+function buildDecimal() {
+  const d = document.createElement('div');
+  d.className = 'decimal';
+  const dot = document.createElement('div'); dot.className = 'decimal-dot';
+  d.appendChild(dot);
+  return d;
+}
+
+function tokenize(timeStr) {
+  const tokens = [];
+  let s = timeStr;
+  if (s.startsWith('-')) { tokens.push({t:'minus'}); s = s.slice(1); }
+  const colonCount = (s.match(/:/g) || []).length;
+  const pushDigits = (str) => { for (const ch of str) tokens.push({t:'digit', v:ch}); };
+  if (colonCount === 3) {
+    const p = s.split(':');
+    pushDigits(p[0]); tokens.push({t:'colon'});
+    pushDigits(p[1] || '00'); tokens.push({t:'colon'});
+    pushDigits(p[2] || '00'); tokens.push({t:'colon'});
+    pushDigits(p[3] || '00');
+  } else if (colonCount === 2) {
+    const p = s.split(':');
+    pushDigits(p[0]); tokens.push({t:'colon'});
+    pushDigits(p[1] || '00'); tokens.push({t:'colon'});
+    const sec = (p[2] || '00').split('.');
+    pushDigits(sec[0] || '00');
+    if (sec[1]) { tokens.push({t:'decimal'}); pushDigits(sec[1]); }
+  } else {
+    const p = s.split(':');
+    pushDigits(p[0]); tokens.push({t:'colon'});
+    const sec = (p[1] || '00').split('.');
+    pushDigits(sec[0] || '00');
+    if (sec[1]) { tokens.push({t:'decimal'}); pushDigits(sec[1]); }
+  }
+  return tokens;
+}
+
+function updateDisplay(timeStr) {
+  const display = document.getElementById('display');
+  const isNegative = timeStr.startsWith('-');
+  const tokens = tokenize(timeStr);
+  const shape = (isNegative ? '-' : '+') + tokens.map(t => t.t === 'digit' ? 'd' + t.v.length : t.t[0]).join('');
+
+  if (shape === lastShape && display.children.length === tokens.length) {
+    const digits = display.querySelectorAll('.segment');
+    let di = 0;
+    for (const tok of tokens) {
+      if (tok.t === 'digit') {
+        const pattern = DIGIT_SEGMENTS[parseInt(tok.v)] || DIGIT_SEGMENTS[0];
+        const parts = digits[di].querySelectorAll('.segment-part');
+        pattern.forEach((on, i) => {
+          if (on) { parts[i].classList.add('on'); parts[i].style.background = '#b967ff'; }
+          else { parts[i].classList.remove('on'); parts[i].style.background = '#2a1a2e'; }
+        });
+        di++;
+      }
+    }
+  } else {
+    display.innerHTML = '';
+    for (const tok of tokens) {
+      if (tok.t === 'digit') display.appendChild(buildDigit(parseInt(tok.v)));
+      else if (tok.t === 'colon') display.appendChild(buildColon());
+      else if (tok.t === 'decimal') display.appendChild(buildDecimal());
+      else if (tok.t === 'minus') {
+        const m = document.createElement('div'); m.className = 'minus-sign';
+        m.innerHTML = '<div class="minus-bar"></div>';
+        display.appendChild(m);
+      }
+    }
+    lastShape = shape;
+  }
+}
+
+/** UTC offset carousel — drag/spin with momentum */
+const OFFSETS = [-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
+let tzOffset = 7;
+
+function fmtOffset(o) {
+  const sign = o >= 0 ? '+' : '-';
+  return 'UTC' + sign + Math.abs(o);
+}
+
+const wrap = document.getElementById('tzWrap');
+const track = document.getElementById('tzTrack');
+let chips = [];
+
+function renderCarousel() {
+  track.innerHTML = '';
+  chips = [];
+  OFFSETS.forEach(o => {
+    const chip = document.createElement('button');
+    chip.className = 'tz-chip' + (o === tzOffset ? ' active' : '');
+    chip.textContent = fmtOffset(o);
+    chip.setAttribute('role', 'button');
+    chip.dataset.offset = o;
+    chip.addEventListener('click', () => {
+      tzOffset = o;
+      targetTime = null; // force recompute
+      updateActive();
+      tick();
+    });
+    track.appendChild(chip);
+    chips.push(chip);
+  });
+}
+
+function updateActive() {
+  chips.forEach(c => {
+    const o = parseInt(c.dataset.offset, 10);
+    c.classList.toggle('active', o === tzOffset);
+  });
+}
+
+/** Midnight Jan 1 of `year` at UTC+tznz offset, as epoch ms */
+function midnightJan1UtcOffset(year, offsetHours) {
+  return Date.UTC(year, 0, 1, 0, 0, 0, 0) - offsetHours * 3600000;
+}
+
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+let targetTime;
+let hasExpiredOnce = false;
+
+function nextJan1() {
+  const now = new Date();
+  const year = now.getUTCFullYear() + 1;
+  return midnightJan1UtcOffset(year, tzOffset);
+}
+
+let expiredHandled = false;
+
+function tick() {
+  const now = Date.now();
+  if (!targetTime) targetTime = nextJan1();
+  let remaining = targetTime - now;
+
+  if (remaining <= 0 && !expiredHandled) {
+    expiredHandled = true;
+    hasExpiredOnce = true;
+    document.body.classList.add('reset');
+    document.getElementById('resetHint').textContent = 'RESETTING TO 365 DAYS…';
+    targetTime = now + YEAR_MS;
+    remaining = YEAR_MS;
+    setTimeout(() => {
+      document.body.classList.remove('reset');
+      document.getElementById('resetHint').textContent = '—';
+      expiredHandled = false;
+    }, 2000);
+  }
+
+  updateDisplay(formatTime(Math.max(0, remaining)));
+  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year · ' + fmtOffset(tzOffset);
+}
+
+/** Drag/spin logic */
+let isDragging = false;
+let startX = 0;
+let startScrollLeft = 0;
+let currentX = 0;
+let velocity = 0;
+let lastTime = 0;
+let rafId = null;
+
+const chipWidth = () => {
+  if (!chips.length) return 0;
+  return chips[0].offsetWidth + 0.45 * 16; // chip width + gap (0.45rem = 7.2px approx)
+};
+
+function snapToNearest() {
+  if (!chips.length) return;
+  const cw = chipWidth();
+  const trackRect = track.getBoundingClientRect();
+  const wrapRect = wrap.getBoundingClientRect();
+  // center of visible area relative to track start
+  const centerOffset = (wrapRect.width / 2) - (trackRect.left - wrapRect.left);
+  // current scroll position
+  let scroll = -parseFloat(track.style.transform.replace('translateX(', '').replace('px)', '') || 0);
+  const targetCenter = scroll + centerOffset;
+  // find closest chip center
+  let best = chips[0];
+  let bestDist = Math.abs((best.offsetLeft + best.offsetWidth/2) - targetCenter);
+  for (const c of chips) {
+    const d = Math.abs((c.offsetLeft + c.offsetWidth/2) - targetCenter);
+    if (d < bestDist) { bestDist = d; best = c; }
+  }
+  tzOffset = parseInt(best.dataset.offset, 10);
+  updateActive();
+  targetTime = null;
+  tick();
+}
+
+function startDrag(e) {
+  isDragging = true;
+  cancelAnimationFrame(rafId);
+  track.style.transition = 'none';
+  const pt = e.touches ? e.touches[0] : e;
+  startX = pt.clientX;
+  currentX = startX;
+  startScrollLeft = -parseFloat(track.style.transform.replace('translateX(', '').replace('px)', '') || 0);
+  velocity = 0;
+  lastTime = performance.now();
+}
+
+function drag(e) {
+  if (!isDragging) return;
+  const pt = e.touches ? e.touches[0] : e;
+  const dx = pt.clientX - startX;
+  let newScroll = startScrollLeft + dx;
+  // bounds
+  const maxScroll = Math.max(0, track.scrollWidth - wrap.clientWidth);
+  newScroll = Math.max(0, Math.min(maxScroll, newScroll));
+  track.style.transform = `translateX(${-newScroll}px)`;
+  currentX = pt.clientX;
+  const now = performance.now();
+  const dt = now - lastTime;
+  if (dt > 0) velocity = (newScroll - startScrollLeft) / dt * 1000; // px/sec
+  lastTime = now;
+}
+
+function endDrag() {
+  if (!isDragging) return;
+  isDragging = false;
+  track.style.transition = 'transform 0.35s cubic-bezier(0.2, 0, 0.3, 1)';
+  // apply momentum
+  let scroll = -parseFloat(track.style.transform.replace('translateX(', '').replace('px)', '') || 0);
+  if (Math.abs(velocity) > 60) {
+    // spinning - let momentum carry, then snap
+    const targetScroll = scroll + velocity * 0.4;
+    const maxScroll = Math.max(0, track.scrollWidth - wrap.clientWidth);
+    const clamped = Math.max(0, Math.min(maxScroll, targetScroll));
+    track.style.transform = `translateX(${-clamped}px)`;
+    setTimeout(() => snapToNearest(), 350);
+  } else {
+    snapToNearest();
+  }
+}
+
+wrap.addEventListener('mousedown', startDrag);
+wrap.addEventListener('touchstart', startDrag, { passive: false });
+document.addEventListener('mousemove', drag);
+document.addEventListener('touchmove', drag, { passive: false });
+document.addEventListener('mouseup', endDrag);
+document.addEventListener('touchend', endDrag);
+
+/** ?tz=N query param */
+(function initFixed() {
+  tzOffset = 7;
+  renderCarousel();
+})();
+
+tick();
+setInterval(tick, 30);
+</script>
+</body>
+</html>
