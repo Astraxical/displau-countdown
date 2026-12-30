@@ -30,42 +30,49 @@
     filter: drop-shadow(0 0 15px rgba(185, 103, 255, 0.3));
   }
   .sub {
-    margin-bottom: 1rem;
+    margin-bottom: 0.5rem;
     font-size: 0.8rem;
     color: #a0a0b0;
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
 
-  /* ===== TIMEZONE PICKER ===== */
+  /* ===== UTC OFFSET CAROUSEL ===== */
   .tz-wrap {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    justify-content: center;
+    gap: 0.35rem;
     margin-bottom: 1.5rem;
+    overflow-x: auto;
+    padding: 0 0.5rem;
+    scrollbar-width: none;
   }
-  .tz-label {
-    font-size: 0.7rem;
-    color: #a0a0b0;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .tz-select {
+  .tz-wrap::-webkit-scrollbar { display: none; }
+  .tz-chip {
     background: rgba(255,255,255,0.06);
     border: 1px solid rgba(255,255,255,0.12);
-    color: #fff;
-    border-radius: 8px;
-    padding: 0.35rem 0.7rem;
-    font-size: 0.75rem;
-    font-family: inherit;
-    outline: none;
+    color: #a0a0b0;
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
   }
-  .tz-select:focus {
+  .tz-chip:hover {
+    border-color: rgba(185, 103, 255, 0.4);
+    color: #fff;
+  }
+  .tz-chip.active {
+    background: #b967ff;
     border-color: #b967ff;
-  }
-  .tz-select option {
-    background: #1a1a2e;
-    color: #fff;
+    color: #000;
+    box-shadow: 0 0 15px #b967ff, 0 0 30px #b967ff;
   }
 
   /* ===== 7-SEGMENT DISPLAY ===== */
@@ -184,24 +191,9 @@
 </head>
 <body>
 <h1>New Year</h1>
-<div class="sub">Resets to 365 days when done · MM:SS.cc</div>
+<div class="sub">Resets to 365 days when done · MM:SS.cc · UTC offset</div>
 
-<div class="tz-wrap">
-  <span class="tz-label">Timezone</span>
-  <select class="tz-select" id="tzSelect">
-    <option value="">Local (browser)</option>
-    <option value="UTC">UTC</option>
-    <option value="America/New_York">America / New York</option>
-    <option value="America/Chicago">America / Chicago</option>
-    <option value="America/Denver">America / Denver</option>
-    <option value="America/Los_Angeles">America / Los Angeles</option>
-    <option value="Europe/London">Europe / London</option>
-    <option value="Europe/Paris">Europe / Paris</option>
-    <option value="Asia/Tokyo">Asia / Tokyo</option>
-    <option value="Asia/Shanghai">Asia / Shanghai</option>
-    <option value="Australia/Sydney">Australia / Sydney</option>
-  </select>
-</div>
+<div class="tz-wrap" id="tzWrap"></div>
 
 <div class="display-wrap">
   <div class="display" id="display"></div>
@@ -341,47 +333,46 @@ function updateDisplay(timeStr) {
   }
 }
 
-/** Validate an IANA timezone name */
-function isValidTimezone(tz) {
-  if (!tz || tz === '') return false;
-  try {
-    Intl.DateTimeFormat(undefined, { timeZone: tz }).resolvedOptions();
-    return true;
-  } catch (e) {
-    return false;
-  }
+/** UTC offset carousel */
+const OFFSETS = [-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
+let tzOffset = 0; // hours from UTC
+
+function fmtOffset(o) {
+  const sign = o >= 0 ? '+' : '-';
+  return 'UTC' + sign + Math.abs(o);
 }
 
-/** Compute midnight Jan 1 of `year` in the given IANA timezone, as UTC ms */
-function midnightJan1InTz(year, tz) {
-  const ref = new Date(Date.UTC(year, 0, 1, 12, 0, 0, 0)); // noon UTC on Jan 1
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-    hour12: false
-  }).formatToParts(ref);
-  const map = {};
-  for (const p of parts) if (p.type !== 'literal') map[p.type] = p.value;
-  const localMs = Date.UTC(
-    parseInt(map.year), parseInt(map.month) - 1, parseInt(map.day),
-    parseInt(map.hour), parseInt(map.minute), parseInt(map.second), 0
-  );
-  const offsetMs = localMs - ref.getTime(); // how far local is ahead of UTC
-  return Date.UTC(year, 0, 1, 0, 0, 0, 0) - offsetMs; // midnight in tz -> UTC ms
+function renderCarousel() {
+  const wrap = document.getElementById('tzWrap');
+  wrap.innerHTML = '';
+  OFFSETS.forEach(o => {
+    const chip = document.createElement('button');
+    chip.className = 'tz-chip' + (o === tzOffset ? ' active' : '');
+    chip.textContent = fmtOffset(o);
+    chip.setAttribute('role', 'button');
+    chip.addEventListener('click', () => {
+      tzOffset = o;
+      targetTime = null; // force recompute
+      renderCarousel();
+      tick();
+    });
+    wrap.appendChild(chip);
+  });
+}
+
+/** Midnight Jan 1 of `year` at UTC+tznz offset, as epoch ms */
+function midnightJan1UtcOffset(year, offsetHours) {
+  return Date.UTC(year, 0, 1, 0, 0, 0, 0) - offsetHours * 3600000;
 }
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 let targetTime;
 let hasExpiredOnce = false;
-let tz = '';
 
 function nextJan1() {
   const now = new Date();
-  const year = now.getFullYear() + 1;
-  return tz && isValidTimezone(tz)
-    ? midnightJan1InTz(year, tz)
-    : now.getTime(); // local browser time
+  const year = now.getUTCFullYear() + 1;
+  return midnightJan1UtcOffset(year, tzOffset);
 }
 
 let expiredHandled = false;
@@ -406,26 +397,18 @@ function tick() {
   }
 
   updateDisplay(formatTime(Math.max(0, remaining)));
-  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year · ' + (tz || 'local');
+  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year · ' + fmtOffset(tzOffset);
 }
 
-/** Timezone picker UI */
-const tzSelect = document.getElementById('tzSelect');
-function renderTz() {
-  tzSelect.value = tz || '';
-}
-renderTz();
-tzSelect.addEventListener('change', () => {
-  const val = tzSelect.value.trim();
-  if (val === '' || isValidTimezone(val)) {
-    tz = val;
-    targetTime = null; // force recompute
-    renderTz();
-    tick();
-  } else {
-    alert('Invalid timezone. Try: America/New_York, Asia/Tokyo, Europe/London, or UTC');
+/** ?tz=N query param */
+(function initFromUrl() {
+  const m = location.search.match(/[?&]tz=([+-]?\d+)/);
+  if (m) {
+    const v = parseInt(m[1], 10);
+    if (!isNaN(v) && v >= -12 && v <= 14) tzOffset = v;
   }
-});
+  renderCarousel();
+})();
 
 tick();
 setInterval(tick, 30);
