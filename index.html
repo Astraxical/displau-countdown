@@ -39,40 +39,51 @@
 
   /* ===== UTC OFFSET CAROUSEL ===== */
   .tz-wrap {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
     margin-bottom: 1.5rem;
-    overflow-x: auto;
-    padding: 0 0.5rem;
-    scrollbar-width: none;
+    padding: 0 1rem;
+    height: 44px;
+    overflow: hidden;
+    -webkit-overflow-scrolling: touch;
   }
-  .tz-wrap::-webkit-scrollbar { display: none; }
+  .tz-track {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+    will-change: transform;
+    user-select: none;
+    -webkit-user-select: none;
+  }
   .tz-chip {
     background: rgba(255,255,255,0.06);
     border: 1px solid rgba(255,255,255,0.12);
     color: #a0a0b0;
     border-radius: 999px;
-    padding: 0.3rem 0.75rem;
+    padding: 0.32rem 0.85rem;
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
-    transition: all 0.2s;
-    user-select: none;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    touch-action: none;
   }
   .tz-chip:hover {
     border-color: rgba(185, 103, 255, 0.4);
     color: #fff;
+    transform: translateY(-2px);
   }
   .tz-chip.active {
     background: #b967ff;
     border-color: #b967ff;
     color: #000;
     box-shadow: 0 0 15px #b967ff, 0 0 30px #b967ff;
+    transform: scale(1.12);
   }
 
   /* ===== 7-SEGMENT DISPLAY ===== */
@@ -191,9 +202,11 @@
 </head>
 <body>
 <h1>New Year</h1>
-<div class="sub">Resets to 365 days when done · MM:SS.cc · UTC offset</div>
+<div class="sub">Resets to 365 days when done · MM:SS.cc · drag the wheel</div>
 
-<div class="tz-wrap" id="tzWrap"></div>
+<div class="tz-wrap" id="tzWrap">
+  <div class="tz-track" id="tzTrack"></div>
+</div>
 
 <div class="display-wrap">
   <div class="display" id="display"></div>
@@ -333,30 +346,43 @@ function updateDisplay(timeStr) {
   }
 }
 
-/** UTC offset carousel */
+/** UTC offset carousel — drag/spin with momentum */
 const OFFSETS = [-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
-let tzOffset = 0; // hours from UTC
+let tzOffset = 0;
 
 function fmtOffset(o) {
   const sign = o >= 0 ? '+' : '-';
   return 'UTC' + sign + Math.abs(o);
 }
 
+const wrap = document.getElementById('tzWrap');
+const track = document.getElementById('tzTrack');
+let chips = [];
+
 function renderCarousel() {
-  const wrap = document.getElementById('tzWrap');
-  wrap.innerHTML = '';
+  track.innerHTML = '';
+  chips = [];
   OFFSETS.forEach(o => {
     const chip = document.createElement('button');
     chip.className = 'tz-chip' + (o === tzOffset ? ' active' : '');
     chip.textContent = fmtOffset(o);
     chip.setAttribute('role', 'button');
+    chip.dataset.offset = o;
     chip.addEventListener('click', () => {
       tzOffset = o;
       targetTime = null; // force recompute
-      renderCarousel();
+      updateActive();
       tick();
     });
-    wrap.appendChild(chip);
+    track.appendChild(chip);
+    chips.push(chip);
+  });
+}
+
+function updateActive() {
+  chips.forEach(c => {
+    const o = parseInt(c.dataset.offset, 10);
+    c.classList.toggle('active', o === tzOffset);
   });
 }
 
@@ -399,6 +425,96 @@ function tick() {
   updateDisplay(formatTime(Math.max(0, remaining)));
   document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year · ' + fmtOffset(tzOffset);
 }
+
+/** Drag/spin logic */
+let isDragging = false;
+let startX = 0;
+let startScrollLeft = 0;
+let currentX = 0;
+let velocity = 0;
+let lastTime = 0;
+let rafId = null;
+
+const chipWidth = () => {
+  if (!chips.length) return 0;
+  return chips[0].offsetWidth + 0.45 * 16; // chip width + gap (0.45rem = 7.2px approx)
+};
+
+function snapToNearest() {
+  if (!chips.length) return;
+  const cw = chipWidth();
+  const trackRect = track.getBoundingClientRect();
+  const wrapRect = wrap.getBoundingClientRect();
+  // center of visible area relative to track start
+  const centerOffset = (wrapRect.width / 2) - (trackRect.left - wrapRect.left);
+  // current scroll position
+  let scroll = -parseFloat(track.style.transform.replace('translateX(', '').replace('px)', '') || 0);
+  const targetCenter = scroll + centerOffset;
+  // find closest chip center
+  let best = chips[0];
+  let bestDist = Math.abs((best.offsetLeft + best.offsetWidth/2) - targetCenter);
+  for (const c of chips) {
+    const d = Math.abs((c.offsetLeft + c.offsetWidth/2) - targetCenter);
+    if (d < bestDist) { bestDist = d; best = c; }
+  }
+  tzOffset = parseInt(best.dataset.offset, 10);
+  updateActive();
+  targetTime = null;
+  tick();
+}
+
+function startDrag(e) {
+  isDragging = true;
+  cancelAnimationFrame(rafId);
+  track.style.transition = 'none';
+  const pt = e.touches ? e.touches[0] : e;
+  startX = pt.clientX;
+  currentX = startX;
+  startScrollLeft = -parseFloat(track.style.transform.replace('translateX(', '').replace('px)', '') || 0);
+  velocity = 0;
+  lastTime = performance.now();
+}
+
+function drag(e) {
+  if (!isDragging) return;
+  const pt = e.touches ? e.touches[0] : e;
+  const dx = pt.clientX - startX;
+  let newScroll = startScrollLeft + dx;
+  // bounds
+  const maxScroll = Math.max(0, track.scrollWidth - wrap.clientWidth);
+  newScroll = Math.max(0, Math.min(maxScroll, newScroll));
+  track.style.transform = `translateX(${-newScroll}px)`;
+  currentX = pt.clientX;
+  const now = performance.now();
+  const dt = now - lastTime;
+  if (dt > 0) velocity = (newScroll - startScrollLeft) / dt * 1000; // px/sec
+  lastTime = now;
+}
+
+function endDrag() {
+  if (!isDragging) return;
+  isDragging = false;
+  track.style.transition = 'transform 0.35s cubic-bezier(0.2, 0, 0.3, 1)';
+  // apply momentum
+  let scroll = -parseFloat(track.style.transform.replace('translateX(', '').replace('px)', '') || 0);
+  if (Math.abs(velocity) > 60) {
+    // spinning - let momentum carry, then snap
+    const targetScroll = scroll + velocity * 0.4;
+    const maxScroll = Math.max(0, track.scrollWidth - wrap.clientWidth);
+    const clamped = Math.max(0, Math.min(maxScroll, targetScroll));
+    track.style.transform = `translateX(${-clamped}px)`;
+    setTimeout(() => snapToNearest(), 350);
+  } else {
+    snapToNearest();
+  }
+}
+
+wrap.addEventListener('mousedown', startDrag);
+wrap.addEventListener('touchstart', startDrag, { passive: false });
+document.addEventListener('mousemove', drag);
+document.addEventListener('touchmove', drag, { passive: false });
+document.addEventListener('mouseup', endDrag);
+document.addEventListener('touchend', endDrag);
 
 /** ?tz=N query param */
 (function initFromUrl() {
