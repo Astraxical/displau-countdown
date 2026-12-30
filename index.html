@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>New Year Countdown · 365 Days</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -20,32 +20,42 @@
   }
   h1 {
     margin-bottom: 0.25rem;
-    font-size: clamp(1.25rem, 4vw, 2rem);
+    font-size: clamp(1rem, 3vw, 1.5rem);
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     background: linear-gradient(135deg, #ffffff 0%, #b967ff 50%, #ff0f3f 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 20px rgba(185, 103, 255, 0.4));
+    filter: drop-shadow(0 0 15px rgba(185, 103, 255, 0.3));
   }
   .sub {
-    margin-bottom: 2rem;
-    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.8rem;
     color: #a0a0b0;
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
+
   /* ===== 7-SEGMENT DISPLAY ===== */
+  .display-wrap {
+    width: 100%;
+    max-width: 100vw;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+  }
   .display {
     display: flex;
-    gap: 1.2vw;
+    gap: 0.7vw;
     justify-content: center;
     align-items: center;
+    transform-origin: center;
+    will-change: transform;
   }
   .segment {
-    width: 9vw;
-    height: 15vw;
+    width: 5.5vw;
+    height: 9.5vw;
     position: relative;
   }
   .segment-part {
@@ -55,68 +65,71 @@
   }
   .segment-part.on {
     background: #b967ff;
-    box-shadow: 0 0 15px #b967ff, 0 0 30px #b967ff;
+    box-shadow: 0 0 10px #b967ff, 0 0 20px #b967ff;
   }
-  .seg-a, .seg-d, .seg-g { width: 6vw; height: 1.1vw; left: 1.5vw; clip-path: polygon(0.7vw 0, 100% 0, 100% 100%, 0.7vw 100%, 0 50%); }
+  .seg-a, .seg-d, .seg-g { width: 3.8vw; height: 0.7vw; left: 0.85vw; clip-path: polygon(0.5vw 0, 100% 0, 100% 100%, 0.5vw 100%, 0 50%); }
   .seg-a { top: 0; }
   .seg-d { bottom: 0; }
-  .seg-g { top: 7vw; }
-  .seg-b, .seg-c, .seg-e, .seg-f { width: 1.1vw; height: 6vw; clip-path: polygon(0 0.7vw, 50% 0, 100% 0.7vw, 100% 100%, 50% 95%, 0 100%); }
-  .seg-b { top: 0.7vw; right: 0; }
-  .seg-c { bottom: 0.7vw; right: 0; }
-  .seg-e { bottom: 0.7vw; left: 0; }
-  .seg-f { top: 0.7vw; left: 0; }
+  .seg-g { top: 4.4vw; }
+  .seg-b, .seg-c, .seg-e, .seg-f { width: 0.7vw; height: 3.8vw; clip-path: polygon(0 0.5vw, 50% 0, 100% 0.5vw, 100% 100%, 50% 95%, 0 100%); }
+  .seg-b { top: 0.5vw; right: 0; }
+  .seg-c { bottom: 0.5vw; right: 0; }
+  .seg-e { bottom: 0.5vw; left: 0; }
+  .seg-f { top: 0.5vw; left: 0; }
   .colon {
-    width: 2.2vw;
-    height: 15vw;
+    width: 1.3vw;
+    height: 9.5vw;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 2.5vw;
+    gap: 1.6vw;
   }
   .colon-dot {
-    width: 1.7vw;
-    height: 1.7vw;
+    width: 1vw;
+    height: 1vw;
     border-radius: 50%;
     background: #2a1a2e;
     transition: background 0.08s;
   }
   .colon-dot.on {
     background: #b967ff;
-    box-shadow: 0 0 15px #b967ff, 0 0 30px #b967ff;
+    box-shadow: 0 0 10px #b967ff, 0 0 20px #b967ff;
   }
   .decimal {
-    width: 2.2vw;
-    height: 15vw;
+    width: 1.3vw;
+    height: 9.5vw;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
-    padding-bottom: 2vw;
+    padding-bottom: 1.2vw;
   }
   .decimal-dot {
-    width: 1.7vw;
-    height: 1.7vw;
+    width: 1vw;
+    height: 1vw;
     border-radius: 50%;
     background: #2a1a2e;
     transition: background 0.08s;
   }
   .decimal-dot.on {
     background: #b967ff;
-    box-shadow: 0 0 15px #b967ff, 0 0 30px #b967ff;
+    box-shadow: 0 0 10px #b967ff, 0 0 20px #b967ff;
   }
-  .minus-sign { display: inline-flex; justify-content: center; align-items: center; margin-right: 0.8vw; }
-  .minus-bar { width: 3vw; height: 0.9vw; background: #ff0f3f; border-radius: 2px; box-shadow: 0 0 10px #ff0f3f; }
+  .minus-sign { display: inline-flex; justify-content: center; align-items: center; margin-right: 0.5vw; }
+  .minus-bar { width: 2vw; height: 0.6vw; background: #ff0f3f; border-radius: 2px; box-shadow: 0 0 8px #ff0f3f; }
+
   @media (max-width: 768px) {
-    .segment { width: 14vw; height: 24vw; }
-    .seg-a, .seg-d, .seg-g { width: 9vw; height: 1.4vw; left: 2.5vw; top: auto; top: 0; }
-    .seg-d { bottom: 0; }
-    .seg-g { top: 11vw; }
-    .seg-b, .seg-c, .seg-e, .seg-f { width: 1.4vw; height: 9vw; }
-    .colon, .decimal { width: 3vw; height: 24vw; gap: 3vw; padding-bottom: 3vw; }
-    .colon-dot, .decimal-dot { width: 2.4vw; height: 2.4vw; }
+    .segment { width: 12vw; height: 20vw; }
+    .seg-a, .seg-d, .seg-g { width: 8vw; height: 1.4vw; left: 2vw; }
+    .seg-g { top: 9.3vw; }
+    .seg-b, .seg-c, .seg-e, .seg-f { width: 1.4vw; height: 8vw; }
+    .colon, .decimal { width: 2.6vw; height: 20vw; gap: 3.2vw; padding-bottom: 2.4vw; }
+    .colon-dot, .decimal-dot { width: 2vw; height: 2vw; }
+    .seg-a, .seg-d, .seg-g { clip-path: polygon(1vw 0, 100% 0, 100% 100%, 1vw 100%, 0 50%); }
+    .seg-b, .seg-c, .seg-e, .seg-f { clip-path: polygon(0 1vw, 50% 0, 100% 1vw, 100% 100%, 50% 90%, 0 100%); }
   }
+
   /* ===== EXPIRED / RESET STATE ===== */
   body.reset {
     animation: resetPulse 2s ease-in-out infinite;
@@ -127,7 +140,7 @@
   }
   .reset-hint {
     margin-top: 1.5rem;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     color: #606070;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -139,12 +152,14 @@
 <h1>New Year</h1>
 <div class="sub">Resets to 365 days when done · XXX:XX:XX:XX.XX</div>
 
-<div class="display" id="display"></div>
+<div class="display-wrap">
+  <div class="display" id="display"></div>
+</div>
 
 <div class="reset-hint" id="resetHint">—</div>
 
 <script>
-/** Format: always DDD:HH:MM:SS.cc (hundredths) */
+/** Dynamic format: strip leading zeros from big units, end at MM:SS.cc */
 function formatTime(ms) {
   if (ms < 0) ms = 0;
   const totalSeconds = Math.floor(ms / 1000);
@@ -153,11 +168,15 @@ function formatTime(ms) {
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
   const centiseconds = Math.floor((ms % 1000) / 10);
-  return String(days).padStart(3, '0') + ':'
-    + String(hours).padStart(2, '0') + ':'
-    + String(minutes).padStart(2, '0') + ':'
-    + String(seconds).padStart(2, '0') + '.'
-    + String(centiseconds).padStart(2, '0');
+  const pad2 = (n) => String(n).padStart(2, '0');
+
+  if (days > 0) {
+    return days + ':' + pad2(hours) + ':' + pad2(minutes) + ':' + pad2(seconds) + '.' + pad2(centiseconds);
+  } else if (hours > 0) {
+    return hours + ':' + pad2(minutes) + ':' + pad2(seconds) + '.' + pad2(centiseconds);
+  } else {
+    return pad2(minutes) + ':' + pad2(seconds) + '.' + pad2(centiseconds);
+  }
 }
 
 const DIGIT_SEGMENTS = [
@@ -183,9 +202,7 @@ function buildDigit(value) {
   pattern.forEach((on, i) => {
     const part = document.createElement('div');
     part.className = 'segment-part seg-' + order[i];
-    if (on) {
-      part.classList.add('on');
-    }
+    if (on) part.classList.add('on');
     seg.appendChild(part);
   });
   return seg;
@@ -274,32 +291,28 @@ function updateDisplay(timeStr) {
 }
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
-let startTime = Date.now();
-let targetTime = startTime + YEAR_MS;
+let targetTime;
+let hasExpiredOnce = false;
 
-// Initial: aim at next New Year, then roll 365 days after first expiry.
 function nextJan1() {
   const d = new Date();
   d.setFullYear(d.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
   return d.getTime();
 }
-let hasExpiredOnce = false;
-let target = hasExpiredOnce ? targetTime : nextJan1();
 
 let expiredHandled = false;
 
 function tick() {
   const now = Date.now();
-  let remaining = target - now;
+  if (!targetTime) targetTime = hasExpiredOnce ? (targetTime || nextJan1()) : nextJan1();
+  let remaining = targetTime - now;
 
   if (remaining <= 0 && !expiredHandled) {
     expiredHandled = true;
     hasExpiredOnce = true;
     document.body.classList.add('reset');
     document.getElementById('resetHint').textContent = 'RESETTING TO 365 DAYS…';
-    // Reset to a rolling 365 days from now.
-    startTime = now;
-    target = now + YEAR_MS;
+    targetTime = now + YEAR_MS;
     remaining = YEAR_MS;
     setTimeout(() => {
       document.body.classList.remove('reset');
