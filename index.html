@@ -146,20 +146,48 @@
     text-transform: uppercase;
     opacity: 0.8;
   }
+
+  /* ===== TIMEZONE TOGGLE ===== */
+  .tz-toggle {
+    margin-top: 1rem;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid rgba(185, 103, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(185, 103, 255, 0.1);
+    color: #b967ff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s;
+  }
+  .tz-toggle:hover {
+    border-color: #b967ff;
+    background: rgba(185, 103, 255, 0.25);
+  }
 </style>
 </head>
 <body>
 <h1>New Year</h1>
-<div class="sub">Resets to 365 days when done · XXX:XX:XX:XX.XX</div>
+<div class="sub">Resets to 365 days when done · MM:SS.cc</div>
 
 <div class="display-wrap">
   <div class="display" id="display"></div>
 </div>
 
 <div class="reset-hint" id="resetHint">—</div>
+<div class="tz-toggle" id="tzToggle">Local</div>
 
 <script>
-/** Dynamic format: strip leading zeros from big units, end at MM:SS.cc */
+/** Parse ?tz=utc or ?tz=local from the URL */
+const TZ_PARAM = (() => {
+  const m = location.search.match(/[?&]tz=([^&]+)/);
+  return m ? m[1].toLowerCase() : 'local';
+})();
+
+/** Format: always MM:SS.cc (hundredths, 2 digits — never .000) */
 function formatTime(ms) {
   if (ms < 0) ms = 0;
   const totalSeconds = Math.floor(ms / 1000);
@@ -168,14 +196,15 @@ function formatTime(ms) {
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
   const centiseconds = Math.floor((ms % 1000) / 10);
-  const pad2 = (n) => String(n).padStart(2, '0');
+  const p2 = (n) => String(n).padStart(2, '0');
 
+  // Dynamic: strip leading zeros from big units, end at MM:SS.cc
   if (days > 0) {
-    return days + ':' + pad2(hours) + ':' + pad2(minutes) + ':' + pad2(seconds) + '.' + pad2(centiseconds);
+    return days + ':' + p2(hours) + ':' + p2(minutes) + ':' + p2(seconds) + '.' + p2(centiseconds);
   } else if (hours > 0) {
-    return hours + ':' + pad2(minutes) + ':' + pad2(seconds) + '.' + pad2(centiseconds);
+    return hours + ':' + p2(minutes) + ':' + p2(seconds) + '.' + p2(centiseconds);
   } else {
-    return pad2(minutes) + ':' + pad2(seconds) + '.' + pad2(centiseconds);
+    return p2(minutes) + ':' + p2(seconds) + '.' + p2(centiseconds);
   }
 }
 
@@ -293,18 +322,24 @@ function updateDisplay(timeStr) {
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 let targetTime;
 let hasExpiredOnce = false;
+let tzMode = TZ_PARAM; // 'local' or 'utc'
 
+/** Compute next Jan 1 00:00:00 in the chosen timezone */
 function nextJan1() {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
-  return d.getTime();
+  const now = new Date();
+  const year = now.getFullYear() + 1;
+  if (tzMode === 'utc') {
+    return Date.UTC(year, 0, 1, 0, 0, 0, 0);
+  } else {
+    return new Date(year, 0, 1, 0, 0, 0, 0).getTime();
+  }
 }
 
 let expiredHandled = false;
 
 function tick() {
   const now = Date.now();
-  if (!targetTime) targetTime = hasExpiredOnce ? (targetTime || nextJan1()) : nextJan1();
+  if (!targetTime) targetTime = nextJan1();
   let remaining = targetTime - now;
 
   if (remaining <= 0 && !expiredHandled) {
@@ -322,8 +357,22 @@ function tick() {
   }
 
   updateDisplay(formatTime(Math.max(0, remaining)));
-  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year';
+  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year · ' + tzMode.toUpperCase();
 }
+
+/** Timezone toggle UI */
+const tzBtn = document.getElementById('tzToggle');
+function renderTzBtn() {
+  tzBtn.textContent = tzMode === 'utc' ? 'UTC' : 'Local';
+  tzBtn.title = 'Click to switch timezone · ?tz=' + tzMode;
+}
+renderTzBtn();
+tzBtn.addEventListener('click', () => {
+  tzMode = tzMode === 'utc' ? 'local' : 'utc';
+  targetTime = null; // force recompute
+  renderTzBtn();
+  tick();
+});
 
 tick();
 setInterval(tick, 30);
