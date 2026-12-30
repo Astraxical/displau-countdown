@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>New Year Countdown · -3 · 365 Days</title>
+<title>New Year Countdown · -3 · 364 Days</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
@@ -123,14 +123,11 @@
 
   @media (max-width: 768px) {
     .segment { width: 14vw; height: 24vw; }
-    .seg-a, .seg-d, .seg-g { width: 9.6vw; height: 1.8vw; left: 2.2vw; }
-    .seg-g { top: 11vw; }
-    .seg-b, .seg-c, .seg-e, .seg-f { width: 1.8vw; height: 9.6vw; }
+    .seg-a, .seg-d, .seg-g { width: 9.6vw; height: 1.8vw; left: 2.2vw; clip-path: polygon(1.2vw 0, 100% 0, 100% 100%, 1.2vw 100%, 0 50%); }
+    .seg-b, .seg-c, .seg-e, .seg-f { width: 1.8vw; height: 9.6vw; clip-path: polygon(0 1.2vw, 50% 0, 100% 1.2vw, 100% 100%, 50% 90%, 0 100%); }
     .colon, .decimal { width: 3.2vw; height: 24vw; gap: 4vw; padding-bottom: 1.6vw; }
     .colon-dot, .decimal-dot { width: 2.6vw; height: 2.6vw; }
     .decimal-dot { width: 4vw; height: 4vw; }
-    .seg-a, .seg-d, .seg-g { clip-path: polygon(1.2vw 0, 100% 0, 100% 100%, 1.2vw 100%, 0 50%); }
-    .seg-b, .seg-c, .seg-e, .seg-f { clip-path: polygon(0 1.2vw, 50% 0, 100% 1.2vw, 100% 100%, 50% 90%, 0 100%); }
     .seg-a { top: 0; }
     .seg-d { bottom: 0; }
     .seg-g { top: 11vw; }
@@ -140,7 +137,7 @@
     .seg-f { top: 1.2vw; left: 0; }
   }
 
-  /* ===== EXPIRED / RESET STATE ===== */
+  /* ===== CELEBRATION / PAUSE STATE ===== */
   body.reset {
     animation: resetPulse 2s ease-in-out infinite;
   }
@@ -150,23 +147,25 @@
   }
   .reset-hint {
     margin-top: 1.5rem;
-    font-size: 0.75rem;
-    color: #606070;
-    letter-spacing: 0.1em;
+    font-size: 0.8rem;
+    color: #ffcc00;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    opacity: 0.8;
+    text-align: center;
+    max-width: 80vw;
   }
+  .reset-hint.muted { color: #606070; opacity: 0.7; }
 </style>
 </head>
 <body>
 <h1>New Year</h1>
-<div class="sub">Resets to 365 days when done · MM:SS.cc · -3</div>
+<div class="sub">Pauses 1 day at zero · then resets to 364 days · -3</div>
 
 <div class="display-wrap">
   <div class="display" id="display"></div>
 </div>
 
-<div class="reset-hint" id="resetHint">—</div>
+<div class="reset-hint muted" id="resetHint">—</div>
 
 <script>
 /** Format: MM:SS.cc — hundredths (2 digits), dynamic leading-unit stripping */
@@ -205,14 +204,13 @@ function interpolateColor(c1, c2, t) {
   const r = Math.round(r1 + (r2 - r1) * t);
   const g = Math.round(g1 + (g2 - g1) * t);
   const b = Math.round(b1 + (b2 - b1) * t);
-  return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+  const hex = (v) => v.toString(16).padStart(2, '0');
+  return '#' + hex(r) + hex(g) + hex(b);
 }
 
 function getColorForRatio(ratio) {
   if (ratio >= 1.0) return COLOR_STOPS[0].color;
   if (ratio <= 0.0) return COLOR_STOPS[4].color;
-  if (ratio < 0) return COLOR_STOPS[5].color;
-
   for (let i = 0; i < COLOR_STOPS.length - 1; i++) {
     const a = COLOR_STOPS[i];
     const b = COLOR_STOPS[i + 1];
@@ -244,12 +242,12 @@ function buildDigit(value) {
   seg.className = 'segment';
   const pattern = DIGIT_SEGMENTS[value] || DIGIT_SEGMENTS[0];
   const order = ['a','b','c','d','e','f','g'];
-  pattern.forEach((on, i) => {
+  for (let i = 0; i < 7; i++) {
     const part = document.createElement('div');
     part.className = 'segment-part seg-' + order[i];
-    if (on) part.classList.add('on');
+    if (pattern[i]) part.classList.add('on');
     seg.appendChild(part);
-  });
+  }
   return seg;
 }
 
@@ -309,20 +307,22 @@ function updateDisplay(timeStr, color) {
   if (shape === lastShape && display.children.length === tokens.length) {
     const digits = display.querySelectorAll('.segment');
     let di = 0;
-    for (const tok of tokens) {
+    for (let k = 0; k < tokens.length; k++) {
+      const tok = tokens[k];
       if (tok.t === 'digit') {
         const pattern = DIGIT_SEGMENTS[parseInt(tok.v)] || DIGIT_SEGMENTS[0];
         const parts = digits[di].querySelectorAll('.segment-part');
-        pattern.forEach((on, i) => {
-          if (on) { parts[i].classList.add('on'); }
-          else { parts[i].classList.remove('on'); }
-        });
+        for (let i = 0; i < 7; i++) {
+          if (pattern[i]) parts[i].classList.add('on');
+          else parts[i].classList.remove('on');
+        }
         di++;
       }
     }
   } else {
     display.innerHTML = '';
-    for (const tok of tokens) {
+    for (let k = 0; k < tokens.length; k++) {
+      const tok = tokens[k];
       if (tok.t === 'digit') display.appendChild(buildDigit(parseInt(tok.v)));
       else if (tok.t === 'colon') display.appendChild(buildColon());
       else if (tok.t === 'decimal') display.appendChild(buildDecimal());
@@ -337,16 +337,28 @@ function updateDisplay(timeStr, color) {
   }
 }
 
-const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PAUSE_MS = DAY_MS;       // hold at zero for 1 day
+const RESET_MS = 364 * DAY_MS; // reset to 364 days
 const TZ_OFFSET = -3;
-let targetTime;
-let hasExpiredOnce = false;
 
-/** Midnight Jan 1 of `year` at UTC+TZ_OFFSET, as epoch ms */
-function nextJan1() {
+let targetTime = 0;
+let cycleTotal = 0;
+let inPause = false;
+let pausedUntil = 0;
+
+function tzLabel() {
+  const s = TZ_OFFSET >= 0 ? '+' : '-';
+  return 'UTC' + s + Math.abs(TZ_OFFSET);
+}
+
+/** Next New Year (Jan 1 00:00) in this timezone, as epoch ms */
+function initTarget() {
   const now = new Date();
   const year = now.getUTCFullYear() + 1;
-  return Date.UTC(year, 0, 1, 0, 0, 0, 0) - TZ_OFFSET * 3600000;
+  targetTime = Date.UTC(year, 0, 1, 0, 0, 0, 0) - TZ_OFFSET * 3600000;
+  cycleTotal = Math.max(0, targetTime - Date.now());
+  if (cycleTotal === 0) cycleTotal = RESET_MS;
 }
 
 function fitDisplay() {
@@ -356,40 +368,51 @@ function fitDisplay() {
   const over = display.scrollWidth - document.documentElement.clientWidth;
   if (over > 0 && display.scrollWidth > 0) {
     const scale = Math.min(1, document.documentElement.clientWidth * 0.96 / display.scrollWidth);
-    display.style.transform = `scale(${scale})`;
+    display.style.transform = 'scale(' + scale + ')';
   }
 }
-
-let expiredHandled = false;
 
 function tick() {
   const now = Date.now();
-  if (!targetTime) targetTime = nextJan1();
-  let remaining = targetTime - now;
 
-  if (remaining <= 0 && !expiredHandled) {
-    expiredHandled = true;
-    hasExpiredOnce = true;
-    document.body.classList.add('reset');
-    document.getElementById('resetHint').textContent = 'RESETTING TO 365 DAYS…';
-    targetTime = now + YEAR_MS;
-    remaining = YEAR_MS;
-    setTimeout(() => {
+  if (inPause) {
+    if (now >= pausedUntil) {
+      // 1-day celebration over — start the 364-day countdown
+      inPause = false;
+      targetTime = now + RESET_MS;
+      cycleTotal = RESET_MS;
       document.body.classList.remove('reset');
       document.getElementById('resetHint').textContent = '—';
-      expiredHandled = false;
-    }, 2000);
+      document.getElementById('resetHint').classList.add('muted');
+    } else {
+      // Hold at 00:00.00 during the 1-day pause
+      const pauseLeft = pausedUntil - now;
+      updateDisplay('00:00.00', getColorForRatio(0));
+      document.getElementById('resetHint').classList.remove('muted');
+      document.getElementById('resetHint').textContent = '🎉 New Year! Resuming in ' + formatTime(pauseLeft) + '…';
+      document.title = '🎉 ' + tzLabel() + ' · pausing for New Year';
+      return;
+    }
   }
 
-  const totalYearMs = YEAR_MS;
-  const ratio = remaining / totalYearMs;
-  const color = getColorForRatio(ratio);
+  if (!targetTime) initTarget();
+  let remaining = targetTime - now;
 
+  if (remaining <= 0) {
+    // New Year reached — pause for 1 day, then reset to 364 days
+    inPause = true;
+    pausedUntil = now + PAUSE_MS;
+    document.body.classList.add('reset');
+    remaining = 0;
+  }
+
+  const ratio = cycleTotal > 0 ? remaining / cycleTotal : 0;
+  const color = getColorForRatio(ratio);
   updateDisplay(formatTime(Math.max(0, remaining)), color);
-  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year · UTC-3';
+  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year · ' + tzLabel();
 }
 
-window.addEventListener('resize', () => { lastShape = null; fitDisplay(); });
+window.addEventListener('resize', function() { lastShape = null; fitDisplay(); });
 
 tick();
 setInterval(tick, 30);
