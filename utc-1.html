@@ -261,7 +261,7 @@ function updateDisplay(timeStr) {
   const display = document.getElementById('display');
   const isNegative = timeStr.startsWith('-');
   const tokens = tokenize(timeStr);
-  const shape = (isNegative ? '-' : '+') + tokens.map(t => t.t === 'digit' ? 'd' + t.v.length : t.t[0]).join(''));
+  const shape = (isNegative ? '-' : '+') + tokens.map(t => t.t === 'digit' ? 'd' + t.v.length : t.t[0]).join('');
 
   if (shape === lastShape && display.children.length === tokens.length) {
     const digits = display.querySelectorAll('.segment');
