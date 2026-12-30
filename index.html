@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>New Year Countdown · Pick your timezone</title>
+<title>Countdown</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
@@ -18,29 +18,11 @@
     font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, sans-serif;
     overflow: hidden;
   }
-  h1 {
-    margin-bottom: 0.5rem;
-    font-size: clamp(1.25rem, 4vw, 2rem);
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    background: linear-gradient(135deg, #ffffff 0%, #b967ff 50%, #ff0f3f 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 15px rgba(185, 103, 255, 0.3));
-  }
-  .sub {
-    margin-bottom: 2rem;
-    font-size: 0.85rem;
-    color: #a0a0b0;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
   .tz-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
     gap: 0.75rem;
-    max-width: 700px;
+    max-width: 720px;
     width: 90%;
   }
   .tz-btn {
@@ -49,7 +31,7 @@
     color: #a0a0b0;
     border-radius: 10px;
     padding: 0.85rem 0.5rem;
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -65,35 +47,13 @@
     transform: translateY(-3px);
     box-shadow: 0 0 20px rgba(185, 103, 255, 0.2);
   }
-  .tz-btn.utc0 {
-    background: #b967ff;
-    border-color: #b967ff;
-    color: #000;
-    box-shadow: 0 0 15px #b967ff, 0 0 30px #b967ff;
-  }
-  .tz-btn.utc0:hover {
-    transform: scale(1.05);
-  }
-  .note {
-    margin-top: 2rem;
-    font-size: 0.7rem;
-    color: #606070;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    text-align: center;
-  }
 </style>
 </head>
 <body>
-<h1>New Year</h1>
-<div class="sub">Pick your timezone · resets to 365 days · MM:SS.cc</div>
-
 <div class="tz-grid" id="tzGrid"></div>
-
-<div class="note">Each page counts down to New Year in that timezone and resets to a full year when done</div>
-
 <script>
-const OFFSETS = [-12,-11,-10,-9,-8,-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
+const OFFSETS = [];
+for (let o = -12; o <= 14; o++) OFFSETS.push(o);
 function fmtOffset(o) {
   const sign = o >= 0 ? '+' : '-';
   return 'UTC' + sign + Math.abs(o);
@@ -101,8 +61,8 @@ function fmtOffset(o) {
 const grid = document.getElementById('tzGrid');
 OFFSETS.forEach(o => {
   const a = document.createElement('a');
-  a.href = `utc${o >= 0 ? '+' : ''}${o}.html`;
-  a.className = 'tz-btn' + (o === 0 ? ' utc0' : '');
+  a.href = 'utc' + (o >= 0 ? '+' : '') + o + '.html';
+  a.className = 'tz-btn';
   a.textContent = fmtOffset(o);
   grid.appendChild(a);
 });
