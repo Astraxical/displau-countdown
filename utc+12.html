@@ -41,7 +41,7 @@
   .display-wrap {
     width: 100%;
     max-width: 100vw;
-    overflow: hidden;
+    overflow: visible;
     display: flex;
     justify-content: center;
   }
@@ -290,6 +290,7 @@ function updateDisplay(timeStr) {
       }
     }
     lastShape = shape;
+    fitDisplay();
   }
 }
 
@@ -303,6 +304,17 @@ function nextJan1() {
   const now = new Date();
   const year = now.getUTCFullYear() + 1;
   return Date.UTC(year, 0, 1, 0, 0, 0, 0) - TZ_OFFSET * 3600000;
+}
+
+function fitDisplay() {
+  const display = document.getElementById('display');
+  if (!display) return;
+  display.style.transform = '';
+  const over = display.scrollWidth - document.documentElement.clientWidth;
+  if (over > 0 && display.scrollWidth > 0) {
+    const scale = Math.min(1, document.documentElement.clientWidth * 0.96 / display.scrollWidth);
+    display.style.transform = `scale(${scale})`;
+  }
 }
 
 let expiredHandled = false;
@@ -330,8 +342,11 @@ function tick() {
   document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · New Year · UTC+12';
 }
 
+window.addEventListener('resize', () => { lastShape = null; fitDisplay(); });
+
 tick();
 setInterval(tick, 30);
+setInterval(fitDisplay, 1000);
 </script>
 </body>
 </html>
