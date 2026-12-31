@@ -254,7 +254,7 @@
   .tz-label {
     position: relative;
     z-index: 3;
-    font-size: clamp(8px, 2vmin, 15px);
+    font-size: clamp(7px, 1.5vmin, 11px);
     font-weight: 700;
     letter-spacing: 0.01em;
     color: var(--mc-text);
@@ -263,12 +263,12 @@
     transition: color 0.4s;
   }
 
-  /* --- 3: MIDDLE SPAN — cool dormant arcane blue --- */
+  /* --- 3: MIDDLE SPAN — gray/dormant after the 1h post-midnight window --- */
   .st-mid {
-    --mc: #7d9bff;
-    --mc-ring: rgba(125, 155, 255, 0.45);
-    --mc-hex: rgba(125, 155, 255, 0.24);
-    --mc-text: #a9bce8;
+    --mc: #888888;
+    --mc-ring: rgba(136, 136, 136, 0.45);
+    --mc-hex: rgba(136, 136, 136, 0.24);
+    --mc-text: #b0b0b0;
     --rip-op: 0.22;
   }
   .st-mid .mc-rot { animation: mcSpin 90s linear infinite; }
@@ -820,6 +820,9 @@ function addNode(offset, xPct, yPct, isCenter) {
   const tzBody = document.createElement('span');
   tzBody.className = 'tz-body';
   tzBody.innerHTML = MINI_SVG;
+  // Each node's medallion spins at its own speed
+  tzBody.style.animationDuration = (10 + Math.random() * 20) + 's';
+  tzBody.style.animationDirection = (Math.random() < 0.5 ? 'reverse' : 'normal');
 
   const label = document.createElement('span');
   label.className = 'tz-label';
@@ -840,6 +843,10 @@ function addNode(offset, xPct, yPct, isCenter) {
     yPct: yPct,
     baseXPct: xPct,
     baseYPct: yPct,
+    // Independent solar-system orbit: each node spins at its own speed/direction
+    orbitSpeed: 0.6 + Math.random() * 0.8,   // 0.6 .. 1.4 multiplier
+    orbitDir: Math.random() < 0.85 ? 1 : -1,  // mostly same direction, some reverse
+    orbitAngle: 0,
     idx: nodes.length,
     hover: false,
     urgency: 1,
@@ -854,38 +861,32 @@ function addNode(offset, xPct, yPct, isCenter) {
   nodes.push(nodeObj);
 }
 
-// Three spread-out concentric layers (31 circles; open center reveals the mandala):
-//   Ring 1 (inner, 11): +0 on the top meridian (12 o'clock), +1..+5 down the right, -1..-5 mirrored on left
-//   Ring 2 (middle, 10): +6..+10 on right, -6..-10 mirrored on left (staggered phase)
-//   Ring 3 (outer, 10): +11..+15 on right, -11..-15 mirrored on left (staggered phase)
-function addInnerRing11(R) {
-  const step = (2 * Math.PI) / 11;
-  addNode(0, 50, 50 - R); // +0 on top meridian, out of the very center
-  for (let k = 1; k <= 5; k++) {
-    const a = -Math.PI / 2 + k * step;
-    const dx = R * Math.cos(a), dy = R * Math.sin(a);
-    addNode(k, 50 + dx, 50 + dy);
-    addNode(-k, 50 - dx, 50 + dy);
+// Kaleidoscope layout — golden-angle phyllotaxis spiral (no mirror symmetry).
+// Center button stays at the heart; all 30 ring nodes spiral outward, each at its
+// own unique radius and angle (~137.5° golden angle between consecutive nodes).
+const GOLDEN_ANGLE = 137.508 * Math.PI / 180; // ~2.4 rad
+const R_START = 23.0;   // inner radius (% stage), clears the center button
+const R_STEP = 0.72;    // radial step per node (% stage)
+
+addNode(0, 50, 50, true); // center origin button at the heart
+
+// +0 also lives in the spiral (UTC+0 exists, just not at the very center)
+let spiralN = 0;
+spiralN++;
+const r0 = R_START + (spiralN - 1) * R_STEP;
+const theta0 = spiralN * GOLDEN_ANGLE;
+addNode(0, 50 + r0 * Math.cos(theta0), 50 + r0 * Math.sin(theta0), false);
+
+// ±1..±15 fill out the kaleidoscope spiral
+for (let k = 1; k <= 15; k++) {
+  for (const sign of [1, -1]) {
+    const offset = sign * k;
+    spiralN++;
+    const r = R_START + (spiralN - 1) * R_STEP;
+    const theta = spiralN * GOLDEN_ANGLE;
+    addNode(offset, 50 + r * Math.cos(theta), 50 + r * Math.sin(theta), false);
   }
 }
-
-function addMirrorRing10(R, phaseDeg, posOffsets, negOffsets) {
-  const right = [];
-  for (let j = 0; j < 5; j++) {
-    const a = (-72 + j * 36 + phaseDeg) * Math.PI / 180;
-    right.push({ dx: R * Math.cos(a), y: 50 + R * Math.sin(a) });
-  }
-  right.sort((a, b) => a.y - b.y); // top -> bottom
-  posOffsets.forEach((o, i) => addNode(o, 50 + right[i].dx, right[i].y));
-  negOffsets.forEach((o, i) => addNode(o, 50 - right[i].dx, right[i].y));
-}
-
-addInnerRing11(24.24);
-addMirrorRing10(32.6, -8.25, [6,7,8,9,10], [-6,-7,-8,-9,-10]);
-addMirrorRing10(40.96, -0.75, [11,12,13,14,15], [-11,-12,-13,-14,-15]);
-
-// Center origin — a blank obfuscated single-character button at the heart of the picker
-addNode(0, 50, 50, true);
 
 const centerNode = nodes.find(n => n.el.classList.contains('center'));
 
@@ -905,9 +906,6 @@ if (centerNode && window.matchMedia && !window.matchMedia('(prefers-reduced-moti
     centerNode.labelEl.textContent = c;
   }, 200);
 }
-
-// Orbit direction (1 = CW, -1 = CCW); flipped by center clicks
-let orbitDir = 1;
 
 function interpHex(c1, c2, t) {
   const r = Math.round(parseInt(c1.slice(1,3),16) + (parseInt(c2.slice(1,3),16) - parseInt(c1.slice(1,3),16)) * t);
@@ -985,9 +983,9 @@ function updateMagicCircles() {
       n.prog.style.strokeDashoffset = (PROG_CIRC * (1 - f)).toFixed(2);
       title = 'UTC' + n.labelText + ' · New Year in ' + fmtShort(msUntil);
     } else {
-      // 3. after 1 hour < now < before 1 hour — long middle span of the year
+      // 3. after 1 hour < now < before 1 hour — long middle span of the year (gray/dormant)
       state = 'st-mid';
-      n.mcColor = '#7d9bff';
+      n.mcColor = '#888888';
       n.urgency = 1;
       n.el.style.removeProperty('--mc');
       title = 'UTC' + n.labelText + ' · middle span (' + fmtShort(msUntil) + ' to New Year)';
@@ -1189,8 +1187,8 @@ setInterval(updateMagicCircles, 1000);
       const col = n.mcColor || '#7d9bff';
 
       if (n.state === 'st-mid') {
-        // 1. Arcane ley-line across the page into the heart of the circle + flowing light packets
-        ctx.strokeStyle = rgba('#7d9bff', n.hover ? 0.20 : 0.05);
+        // 1. Dormant gray ley-line across the page into the heart + flowing gray packets
+        ctx.strokeStyle = rgba('#888888', n.hover ? 0.20 : 0.05);
         ctx.lineWidth = n.hover ? 1.8 : 1;
         ctx.beginPath();
         ctx.moveTo(nx, ny);
@@ -1201,9 +1199,9 @@ setInterval(updateMagicCircles, 1000);
           const u = ((nowMs * 0.00007) + i * 0.137 + k * 0.5) % 1;
           const px = nx + (cx - nx) * u;
           const py = ny + (cy - ny) * u;
-          drawGlow(px, py, 16 * S, '#9db8ff', (n.hover ? 0.8 : 0.42) * Math.sin(u * Math.PI));
+          drawGlow(px, py, 16 * S, '#b0b0b0', (n.hover ? 0.8 : 0.42) * Math.sin(u * Math.PI));
         }
-        drawGlow(nx, ny, 62 * S, '#7d9bff', (n.hover ? 0.18 : 0.055));
+        drawGlow(nx, ny, 62 * S, '#888888', (n.hover ? 0.18 : 0.055));
       }
       else if (n.state === 'st-mark-before') {
         // 2. Violet surge: lightning arcing across the page AND chaining between other magic circles + shockwaves
@@ -1420,15 +1418,16 @@ setInterval(updateMagicCircles, 1000);
     return;
   }
 
-  let orbit = 0; // radians; whole picker orbits the center like a solar system
-
-  // Center button click: heart burst — page-wide wave from center, reverse orbit, morph char
+  // Center button click: heart burst — page-wide wave from center, reverse all orbit directions, morph char
   centerEl.addEventListener('click', function(ev) {
     ev.preventDefault();
     ev.stopPropagation();
     const cx = W * 0.5, cy = H * 0.5;
     spawnWave(cx, cy, Math.max(W, H) * 1.15, '#ffd76a', 1400, 4);
-    orbitDir = -orbitDir;
+    for (let i = 0; i < nodes.length; i++) {
+      if (nodes[i].el.classList.contains('center')) continue;
+      nodes[i].orbitDir = -nodes[i].orbitDir;
+    }
     const chars = '∞∆ΩΣ∮✶⌘◈•·°☆★⚹⚺⚻⚼⚿⚛⚜⚝⚞⚟';
     centerNode.labelEl.textContent = chars[Math.floor(Math.random() * chars.length)];
     drawGlow(cx, cy, Math.max(W, H) * 0.5, '#ffd76a', 0.45);
@@ -1437,14 +1436,14 @@ setInterval(updateMagicCircles, 1000);
   function loop(nowMs) {
     const dt = lastTick ? Math.min(50, nowMs - lastTick) : 16;
     lastTick = nowMs;
-    orbit += dt * 0.00012 * orbitDir; // ~7 deg/sec, full turn ~52s
-    const o = orbit;
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
       if (n.el.classList.contains('center')) continue; // center button stays at the heart
+      // Each node orbits at its own speed and direction
+      n.orbitAngle += dt * 0.0001 * n.orbitSpeed * n.orbitDir;
       const baseAngle = Math.atan2(n.baseYPct - 50, n.baseXPct - 50);
       const r = Math.hypot(n.baseXPct - 50, n.baseYPct - 50);
-      const angle = baseAngle + o;
+      const angle = baseAngle + n.orbitAngle;
       n.xPct = 50 + r * Math.cos(angle);
       n.yPct = 50 + r * Math.sin(angle);
       n.el.style.left = n.xPct + '%';
