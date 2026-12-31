@@ -12,15 +12,58 @@
     align-items: center;
     justify-content: center;
     min-height: 100vh;
-    background: radial-gradient(circle at center, #141124 0%, #0a0a0f 72%);
+    background: radial-gradient(circle at center, #161228 0%, #08080e 74%);
     color: #e8dcc0;
     font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, sans-serif;
     overflow: hidden;
+    position: relative;
   }
-  .circle-stage {
+
+  /* ===== AMBIENT BACKGROUND FX ===== */
+  #bgCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .bg-aura {
+    position: fixed;
+    inset: -15%;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(255, 198, 100, 0.08) 0%, transparent 42%),
+      radial-gradient(circle at 30% 35%, rgba(110, 90, 255, 0.11) 0%, transparent 38%),
+      radial-gradient(circle at 72% 68%, rgba(53, 255, 171, 0.06) 0%, transparent 36%);
+    animation: auraBreathe 12s ease-in-out infinite;
+  }
+  @keyframes auraBreathe {
+    0%, 100% { opacity: 0.55; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.07); }
+  }
+
+  /* ===== STAGE & BIG CIRCLE LAYERS ===== */
+  .circle-wrap {
     position: relative;
     width: 96vmin;
     height: 96vmin;
+    z-index: 2;
+  }
+  #fxCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .circle-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
   }
   .alchemy-svg {
     position: absolute;
@@ -29,75 +72,124 @@
     height: 100%;
     pointer-events: none;
   }
-  .spin-layer {
-    animation: slowSpin 240s linear infinite;
-    transform-origin: 50% 50%;
+  .sweep-light {
+    position: absolute;
+    inset: 1%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: conic-gradient(from 0deg, rgba(255, 210, 130, 0) 0deg, rgba(255, 210, 130, 0) 300deg, rgba(255, 210, 130, 0.09) 354deg, rgba(255, 225, 160, 0.14) 359deg, rgba(255, 210, 130, 0) 360deg);
+    animation: spinCW 34s linear infinite;
   }
-  @keyframes slowSpin {
+  .spin-cw-slow { animation: spinCW 200s linear infinite; }
+  .spin-hex { animation: spinCCW 150s linear infinite; }
+  .spin-astro { animation: spinCW 95s linear infinite; }
+  .spin-mandala { animation: spinCW 120s linear infinite; }
+  .spin-mandala2 { animation: spinCCW 75s linear infinite; }
+  .comet-cw { animation: spinCW 15s linear infinite; filter: drop-shadow(0 0 6px rgba(255, 214, 130, 0.85)); }
+  .comet-ccw { animation: spinCCW 10s linear infinite; filter: drop-shadow(0 0 6px rgba(255, 214, 130, 0.8)); }
+
+  @keyframes spinCW {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
   }
-  .ring {
-    fill: none;
-    stroke: rgba(212, 175, 110, 0.28);
-    stroke-width: 1.6;
+  @keyframes spinCCW {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
   }
-  .ring-strong {
-    stroke: rgba(212, 175, 110, 0.5);
-    stroke-width: 2.4;
-  }
-  .hex {
-    fill: none;
-    stroke: rgba(212, 175, 110, 0.22);
-    stroke-width: 1.4;
-  }
-  .node {
-    fill: #0a0a0f;
-    stroke: rgba(212, 175, 110, 0.42);
-    stroke-width: 1.6;
-  }
+
+  .ring { fill: none; stroke: rgba(212, 175, 110, 0.30); stroke-width: 1.6; }
+  .ring-strong { stroke: rgba(212, 175, 110, 0.55); stroke-width: 2.4; }
+  .ring-mid { stroke: rgba(212, 175, 110, 0.42); stroke-width: 2; }
+  .ring-soft { stroke: rgba(212, 175, 110, 0.20); stroke-width: 1.3; }
+  .dash-ring { stroke-dasharray: 5 9; stroke: rgba(212, 175, 110, 0.34); }
+  .dash-circle { fill: none; stroke: rgba(255, 214, 140, 0.28); stroke-width: 1.2; stroke-dasharray: 2 5; }
+  .hex { fill: none; stroke: rgba(212, 175, 110, 0.24); stroke-width: 1.4; }
+  .node { fill: #0a0a0f; stroke: rgba(212, 175, 110, 0.5); stroke-width: 1.6; }
   .rune {
-    fill: rgba(228, 196, 134, 0.62);
+    fill: rgba(228, 196, 134, 0.68);
     font-size: 18px;
     font-family: 'Segoe UI Symbol', 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'DejaVu Sans', serif;
   }
-  .tick {
-    stroke: rgba(212, 175, 110, 0.34);
-    stroke-width: 1.4;
+  .tick { stroke: rgba(212, 175, 110, 0.40); stroke-width: 1.4; }
+  .astro-glyph {
+    fill: rgba(235, 200, 135, 0.58);
+    font-size: 15px;
+    font-family: 'Segoe UI Symbol', 'DejaVu Sans', sans-serif;
   }
+  .mini-diamond { fill: rgba(255, 214, 140, 0.42); }
+  .mandal-petal { fill: none; stroke: rgba(212, 175, 110, 0.16); stroke-width: 1.1; }
+  .mandal-star { fill: none; stroke: rgba(235, 198, 130, 0.30); stroke-width: 1.2; }
+  .inner-star { stroke: rgba(199, 140, 255, 0.22); }
+  .mandala-dot { fill: rgba(255, 214, 140, 0.7); }
+  .comet-arc { fill: none; stroke: rgba(255, 214, 130, 0.6); stroke-width: 3; stroke-linecap: round; }
+  .comet-arc.faint { stroke: rgba(255, 214, 130, 0.35); stroke-width: 2; }
+  .comet-head { fill: #ffe8b8; }
 
   /* ===== MINI MAGIC CIRCLE NODES ===== */
   .tz-node {
     position: absolute;
     z-index: 2;
     transform: translate(-50%, -50%);
-    width: 9.6vmin;
-    height: 9.6vmin;
+    width: 8.8vmin;
+    height: 8.8vmin;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    pointer-events: auto;
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .tz-node:hover, .tz-node:focus-visible {
+    transform: translate(-50%, -50%) scale(1.08);
+    z-index: 6;
+    outline: none;
+  }
+  .tz-node:hover .mc-inner { fill: rgba(34, 28, 58, 0.97); stroke: var(--mc); }
+
+  .tz-float {
+    position: relative;
+    width: 100%;
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    text-decoration: none;
-    -webkit-tap-highlight-color: transparent;
+    z-index: 1;
+    animation: levitate 6.5s ease-in-out infinite;
   }
-  .tz-node.center {
-    width: 13vmin;
-    height: 13vmin;
+  @keyframes levitate {
+    0%, 100% { transform: translateY(-2.6%); }
+    50% { transform: translateY(2.6%); }
   }
+
+  .mc-ripple {
+    position: absolute;
+    inset: 5%;
+    border-radius: 50%;
+    border: 1.6px solid var(--mc);
+    box-shadow: 0 0 14px var(--mc);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    animation: rippleOut 6s ease-out infinite;
+  }
+  @keyframes rippleOut {
+    0% { transform: scale(0.82); opacity: var(--rip-op, 0.3); }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+
   .mc-svg {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     overflow: visible;
+    transition: filter 0.4s;
   }
-  .mc-rot {
+  .mc-rot, .mc-rot-rev {
     transform-origin: 50px 50px;
   }
-  .mc-outer {
-    fill: none;
-    stroke: var(--mc-ring);
-    stroke-width: 2;
+  .mc-rot-rev {
+    animation: mcSpinRev 22s linear infinite;
   }
+  .mc-outer { fill: none; stroke: var(--mc-ring); stroke-width: 2; }
   .mc-prog {
     fill: none;
     stroke: var(--mc);
@@ -112,114 +204,107 @@
     stroke-width: 1.4;
     stroke-dasharray: 2.5 3.5;
   }
-  .mc-hex {
+  .mc-dash-rev {
     fill: none;
     stroke: var(--mc-hex);
     stroke-width: 1.1;
+    stroke-dasharray: 6 4;
   }
+  .mc-hex { fill: none; stroke: var(--mc-hex); stroke-width: 1.1; }
   .mc-inner {
-    fill: rgba(12, 11, 22, 0.9);
+    fill: rgba(12, 11, 22, 0.88);
     stroke: var(--mc-ring);
     stroke-width: 1;
   }
   .tz-label {
     position: relative;
     z-index: 3;
-    font-size: clamp(9px, 1.22vmin, 14px);
+    font-size: clamp(8px, 2vmin, 15px);
     font-weight: 700;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.01em;
     color: var(--mc-text);
-    text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 12px currentColor;
+    text-shadow: 0 0 6px rgba(0, 0, 0, 0.92), 0 0 10px currentColor;
     white-space: nowrap;
     pointer-events: none;
     transition: color 0.4s;
   }
-  .tz-node.center .tz-label {
-    font-size: clamp(11px, 1.55vmin, 18px);
-  }
 
-  /* --- 3: MIDDLE SPAN (after 1h < now < before 1h) — cool dormant arcane blue --- */
+  /* --- 3: MIDDLE SPAN — cool dormant arcane blue --- */
   .st-mid {
     --mc: #7d9bff;
     --mc-ring: rgba(125, 155, 255, 0.45);
-    --mc-hex: rgba(125, 155, 255, 0.22);
+    --mc-hex: rgba(125, 155, 255, 0.24);
     --mc-text: #a9bce8;
+    --rip-op: 0.22;
   }
-  .st-mid .mc-rot {
-    animation: mcSpin 90s linear infinite;
-  }
+  .st-mid .mc-rot { animation: mcSpin 90s linear infinite; }
+  .st-mid .mc-ripple { animation-duration: 6.5s; }
 
-  /* --- 1: BEFORE 1 HOUR MARK (just hit T-1h) — violet surge --- */
+  /* --- 1: BEFORE 1 HOUR MARK — violet surge --- */
   .st-mark-before {
     --mc: #c76bff;
     --mc-ring: rgba(199, 107, 255, 0.92);
     --mc-hex: rgba(199, 107, 255, 0.55);
     --mc-text: #f5e6ff;
+    --rip-op: 0.85;
   }
   .st-mark-before .mc-svg {
     filter: drop-shadow(0 0 11px rgba(199, 107, 255, 0.85));
     animation: mcSurge 0.9s ease-out infinite;
   }
-  .st-mark-before .mc-rot {
-    animation: mcSpin 8s linear infinite;
-  }
-  .st-mark-before .mc-prog {
-    opacity: 1;
-  }
+  .st-mark-before .mc-rot { animation: mcSpin 8s linear infinite; }
+  .st-mark-before .mc-ripple { animation-duration: 1.4s; }
+  .st-mark-before .mc-prog { opacity: 1; }
 
-  /* --- 2: 0 < remaining < 1 hour — gold -> orange -> red fire charge --- */
+  /* --- 2: LAST HOUR BEFORE — gold -> orange -> red charge --- */
   .st-hour {
     --mc: #ff9900;
     --mc-ring: var(--mc);
     --mc-hex: rgba(255, 160, 40, 0.55);
     --mc-text: #fff0c8;
+    --rip-op: 0.8;
   }
   .st-hour .mc-svg {
-    filter: drop-shadow(0 0 7px var(--mc));
+    filter: drop-shadow(0 0 8px var(--mc));
     animation: mcPulse 1.4s ease-in-out infinite;
   }
-  .st-hour .mc-rot {
-    animation: mcSpin 12s linear infinite;
-  }
-  .st-hour .mc-prog {
-    opacity: 1;
-  }
+  .st-hour .mc-rot { animation: mcSpin 12s linear infinite; }
+  .st-hour .mc-ripple { animation-duration: 1.8s; }
+  .st-hour .mc-prog { opacity: 1; }
 
-  /* --- 4: new year < now < after 1 hour — emerald celebration hour --- */
+  /* --- 4: AFTER HOUR — emerald celebration --- */
   .st-after {
     --mc: #35ffab;
     --mc-ring: rgba(53, 255, 171, 0.85);
     --mc-hex: rgba(53, 255, 171, 0.5);
     --mc-text: #d9ffef;
+    --rip-op: 0.75;
   }
   .st-after .mc-svg {
     filter: drop-shadow(0 0 9px rgba(53, 255, 171, 0.75));
     animation: mcBloom 2.6s ease-in-out infinite;
   }
-  .st-after .mc-rot {
-    animation: mcSpinRev 10s linear infinite;
-  }
-  .st-after .mc-prog {
-    opacity: 1;
-  }
+  .st-after .mc-rot { animation: mcSpinRev 10s linear infinite; }
+  .st-after .mc-rot-rev { animation-name: mcSpin; }
+  .st-after .mc-ripple { animation-duration: 2.2s; }
+  .st-after .mc-prog { opacity: 1; }
 
-  /* --- 5: AFTER 1 HOUR MARK (just passed T+1h) — solar gold seal --- */
+  /* --- 5: AFTER 1 HOUR MARK — solar gold seal --- */
   .st-mark-after {
     --mc: #ffd76a;
     --mc-ring: rgba(255, 215, 106, 0.92);
     --mc-hex: rgba(255, 215, 106, 0.5);
     --mc-text: #fff6d8;
+    --rip-op: 0.7;
   }
   .st-mark-after .mc-svg {
     filter: drop-shadow(0 0 10px rgba(255, 215, 106, 0.8));
     animation: mcBloom 3s ease-in-out infinite;
   }
-  .st-mark-after .mc-rot {
-    animation: mcSpinRev 24s linear infinite;
-  }
-  .st-mark-after .mc-prog {
-    opacity: 1;
-  }
+  .st-mark-after .mc-rot { animation: mcSpinRev 24s linear infinite; }
+  .st-mark-after .mc-rot-rev { animation-name: mcSpin; }
+  .st-mark-after .mc-ripple { animation-duration: 2.8s; }
+  .st-mark-after .mc-prog { opacity: 1; }
 
   @keyframes mcSpin {
     from { transform: rotate(0deg); }
@@ -242,37 +327,29 @@
     100% { transform: scale(1); }
   }
 
-  .tz-node:hover .mc-inner {
-    fill: rgba(32, 28, 52, 0.96);
-  }
-
   @media (max-width: 640px) {
-    .utc-p { display: none; }
-    .tz-label { font-size: 10px; letter-spacing: 0; }
-    .tz-node.center .tz-label { font-size: 11px; }
+    .tz-label { font-size: 8px; letter-spacing: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .spin-layer, .mc-rot, .mc-svg { animation: none !important; }
+    .spin-cw-slow, .spin-hex, .spin-astro, .spin-mandala, .spin-mandala2,
+    .comet-cw, .comet-ccw, .sweep-light, .bg-aura, .tz-float, .mc-ripple,
+    .mc-rot, .mc-rot-rev, .mc-svg { animation: none !important; }
   }
 </style>
 </head>
 <body>
-<div class="circle-stage" id="stage">
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<div class="bg-aura" aria-hidden="true"></div>
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+<div class="circle-wrap">
   <svg class="alchemy-svg" viewBox="0 0 1000 1000" aria-hidden="true">
       <circle cx="500" cy="500" r="492" class="ring ring-strong"/>
-      <circle cx="500" cy="500" r="462" class="ring"/>
-      <circle cx="500" cy="500" r="336" class="ring"/>
-      <polygon points="500.00,164.00 790.98,668.00 209.02,668.00" class="hex"/>
-      <polygon points="500.00,836.00 209.02,332.00 790.98,332.00" class="hex"/>
-      <circle cx="500" cy="500" r="194" class="ring"/>
-      <circle cx="836.00" cy="500.00" r="9" class="node"/>
-      <circle cx="500.00" cy="836.00" r="9" class="node"/>
-      <circle cx="164.00" cy="500.00" r="9" class="node"/>
-      <circle cx="500.00" cy="164.00" r="9" class="node"/>
-      <circle cx="500" cy="500" r="118" class="ring ring-strong"/>
-      <circle cx="500" cy="500" r="108" class="ring"/>
+      <circle cx="500" cy="500" r="462" class="ring ring-mid"/>
+      <circle cx="500" cy="500" r="336" class="ring ring-soft"/>
+      <circle cx="500" cy="500" r="122" class="ring ring-soft"/>
   </svg>
-  <svg class="alchemy-svg spin-layer" viewBox="0 0 1000 1000" aria-hidden="true">
+  <svg class="alchemy-svg spin-cw-slow" viewBox="0 0 1000 1000" aria-hidden="true">
       <g transform="rotate(0,500,500)"><text x="500" y="31" text-anchor="middle" dominant-baseline="central" transform="rotate(90,500,31)" class="rune">☉</text></g>
       <g transform="rotate(30,500,500)"><text x="500" y="31" text-anchor="middle" dominant-baseline="central" transform="rotate(90,500,31)" class="rune">☽</text></g>
       <g transform="rotate(60,500,500)"><text x="500" y="31" text-anchor="middle" dominant-baseline="central" transform="rotate(90,500,31)" class="rune">☿</text></g>
@@ -406,8 +483,240 @@
       <line x1="449.51" y1="19.65" x2="448.78" y2="12.68" class="tick"/>
       <line x1="474.72" y1="17.66" x2="474.36" y2="10.67" class="tick"/>
   </svg>
+  <svg class="alchemy-svg spin-astro" viewBox="0 0 1000 1000" aria-hidden="true">
+      <circle cx="500" cy="500" r="452" class="ring dash-ring"/>
+      <circle cx="500" cy="500" r="428" class="ring dash-ring"/>
+      <text x="940.00" y="500.00" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✶</text>
+      <text x="906.51" y="668.38" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✧</text>
+      <text x="811.13" y="811.13" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✦</text>
+      <text x="668.38" y="906.51" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✵</text>
+      <text x="500.00" y="940.00" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✷</text>
+      <text x="331.62" y="906.51" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✸</text>
+      <text x="188.87" y="811.13" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✹</text>
+      <text x="93.49" y="668.38" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✺</text>
+      <text x="60.00" y="500.00" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✶</text>
+      <text x="93.49" y="331.62" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✧</text>
+      <text x="188.87" y="188.87" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✦</text>
+      <text x="331.62" y="93.49" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✵</text>
+      <text x="500.00" y="60.00" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✷</text>
+      <text x="668.38" y="93.49" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✸</text>
+      <text x="811.13" y="188.87" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✹</text>
+      <text x="906.51" y="331.62" text-anchor="middle" dominant-baseline="central" class="astro-glyph">✺</text>
+      <rect x="825.54" y="561.55" width="8" height="8" transform="rotate(45 829.54 565.55)" class="mini-diamond"/>
+      <rect x="682.67" y="775.37" width="8" height="8" transform="rotate(45 686.67 779.37)" class="mini-diamond"/>
+      <rect x="430.45" y="825.54" width="8" height="8" transform="rotate(45 434.45 829.54)" class="mini-diamond"/>
+      <rect x="216.63" y="682.67" width="8" height="8" transform="rotate(45 220.63 686.67)" class="mini-diamond"/>
+      <rect x="166.46" y="430.45" width="8" height="8" transform="rotate(45 170.46 434.45)" class="mini-diamond"/>
+      <rect x="309.33" y="216.63" width="8" height="8" transform="rotate(45 313.33 220.63)" class="mini-diamond"/>
+      <rect x="561.55" y="166.46" width="8" height="8" transform="rotate(45 565.55 170.46)" class="mini-diamond"/>
+      <rect x="775.37" y="309.33" width="8" height="8" transform="rotate(45 779.37 313.33)" class="mini-diamond"/>
+  </svg>
+  <svg class="alchemy-svg spin-hex" viewBox="0 0 1000 1000" aria-hidden="true">
+      <polygon points="500.00,164.00 790.98,668.00 209.02,668.00" class="hex"/>
+      <polygon points="500.00,836.00 209.02,332.00 790.98,332.00" class="hex"/>
+      <circle cx="500" cy="500" r="336" class="ring ring-soft"/>
+      <circle cx="500" cy="500" r="194" class="ring ring-soft"/>
+      <circle cx="500.00" cy="164.00" r="5.5" class="node"/>
+      <circle cx="790.98" cy="668.00" r="5.5" class="node"/>
+      <circle cx="209.02" cy="668.00" r="5.5" class="node"/>
+      <circle cx="500.00" cy="836.00" r="5.5" class="node"/>
+      <circle cx="209.02" cy="332.00" r="5.5" class="node"/>
+      <circle cx="790.98" cy="332.00" r="5.5" class="node"/>
+  </svg>
+  <svg class="alchemy-svg spin-mandala" viewBox="0 0 1000 1000" aria-hidden="true">
+      <circle cx="562.00" cy="500.00" r="62" class="mandal-petal"/>
+      <circle cx="624.00" cy="500.00" r="62" class="mandal-petal"/>
+      <circle cx="531.00" cy="553.69" r="62" class="mandal-petal"/>
+      <circle cx="562.00" cy="607.39" r="62" class="mandal-petal"/>
+      <circle cx="469.00" cy="553.69" r="62" class="mandal-petal"/>
+      <circle cx="438.00" cy="607.39" r="62" class="mandal-petal"/>
+      <circle cx="438.00" cy="500.00" r="62" class="mandal-petal"/>
+      <circle cx="376.00" cy="500.00" r="62" class="mandal-petal"/>
+      <circle cx="469.00" cy="446.31" r="62" class="mandal-petal"/>
+      <circle cx="438.00" cy="392.61" r="62" class="mandal-petal"/>
+      <circle cx="531.00" cy="446.31" r="62" class="mandal-petal"/>
+      <circle cx="562.00" cy="392.61" r="62" class="mandal-petal"/>
+      <circle cx="500" cy="500" r="186" class="ring ring-soft"/>
+      <polygon points="500.00,314.00 631.52,631.52 314.00,500.00 631.52,368.48 500.00,686.00 368.48,368.48 686.00,500.00 368.48,631.52" class="mandal-star"/>
+      <polygon points="571.18,328.16 571.18,671.84 328.16,428.82 671.84,428.82 428.82,671.84 428.82,328.16 671.84,571.18 328.16,571.18" class="mandal-star"/>
+      <circle cx="696.00" cy="500.00" r="3.5" class="mandala-dot"/>
+      <circle cx="638.59" cy="638.59" r="3.5" class="mandala-dot"/>
+      <circle cx="500.00" cy="696.00" r="3.5" class="mandala-dot"/>
+      <circle cx="361.41" cy="638.59" r="3.5" class="mandala-dot"/>
+      <circle cx="304.00" cy="500.00" r="3.5" class="mandala-dot"/>
+      <circle cx="361.41" cy="361.41" r="3.5" class="mandala-dot"/>
+      <circle cx="500.00" cy="304.00" r="3.5" class="mandala-dot"/>
+      <circle cx="638.59" cy="361.41" r="3.5" class="mandala-dot"/>
+  </svg>
+  <svg class="alchemy-svg spin-mandala2" viewBox="0 0 1000 1000" aria-hidden="true">
+      <circle cx="500" cy="500" r="176" class="dash-circle"/>
+      <polygon points="500.00,342.00 579.00,636.83 363.17,421.00 658.00,500.00 363.17,579.00 579.00,363.17 500.00,658.00 421.00,363.17 636.83,579.00 342.00,500.00 636.83,421.00 421.00,636.83" class="mandal-star inner-star"/>
+  </svg>
+  <svg class="alchemy-svg comet-cw" viewBox="0 0 1000 1000" aria-hidden="true">
+      <path d="M 883.02 241.65 A 462 462 0 0 1 962.00 500.00" class="comet-arc"/><circle cx="962.00" cy="500.00" r="5" class="comet-head"/><path d="M 77.94 687.91 A 462 462 0 0 1 38.00 500.00" class="comet-arc faint"/><circle cx="38.00" cy="500.00" r="3.5" class="comet-head"/><circle cx="38.00" cy="500.00" r="3.5" class="comet-head"/>
+  </svg>
+  <svg class="alchemy-svg comet-ccw" viewBox="0 0 1000 1000" aria-hidden="true">
+      <path d="M 657.74 796.67 A 336 336 0 0 1 500.00 836.00" class="comet-arc"/><circle cx="500.00" cy="836.00" r="4" class="comet-head"/><path d="M 385.08 184.26 A 336 336 0 0 1 500.00 164.00" class="comet-arc faint"/><circle cx="500.00" cy="164.00" r="3" class="comet-head"/><circle cx="500.00" cy="164.00" r="3" class="comet-head"/>
+  </svg>
+  <div class="sweep-light" aria-hidden="true"></div>
+  <div class="circle-stage" id="stage"></div>
 </div>
+
 <script>
+/* ===================== BACKGROUND STARFIELD / EMBERS / METEORS ===================== */
+(function startBackgroundFx() {
+  const canvas = document.getElementById('bgCanvas');
+  if (!canvas || !canvas.getContext) return;
+  const ctx = canvas.getContext('2d');
+  const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 0, H = 0, dpr = 1;
+  const stars = [];
+  const motes = [];
+  const meteors = [];
+  let nextMeteor = 3500;
+
+  // Pre-render soft glow sprite (avoids expensive per-frame shadowBlur)
+  let glowSprite = null;
+  if (typeof document.createElement === 'function') {
+    const sp = document.createElement('canvas');
+    sp.width = 64; sp.height = 64;
+    const sctx = sp.getContext && sp.getContext('2d');
+    if (sctx) {
+      const g = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255, 232, 175, 0.95)');
+      g.addColorStop(0.3, 'rgba(255, 205, 115, 0.45)');
+      g.addColorStop(1, 'rgba(255, 190, 90, 0)');
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, 64, 64);
+      glowSprite = sp;
+    }
+  }
+
+  function resize() {
+    dpr = Math.min((window.devicePixelRatio || 1), 2);
+    W = window.innerWidth || 1280;
+    H = window.innerHeight || 800;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function initParticles() {
+    stars.length = 0;
+    motes.length = 0;
+    for (let i = 0; i < 160; i++) {
+      stars.push({
+        x: Math.random(), y: Math.random(),
+        r: 0.6 + Math.random() * 1.3,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.0008 + Math.random() * 0.0022,
+        warm: Math.random() < 0.35
+      });
+    }
+    for (let i = 0; i < 38; i++) {
+      motes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vy: 0.012 + Math.random() * 0.03,   // px per ms (slow upward drift)
+        swayAmp: 12 + Math.random() * 24,
+        swaySpeed: 0.0005 + Math.random() * 0.0008,
+        phase: Math.random() * Math.PI * 2,
+        size: 10 + Math.random() * 20,
+        alpha: 0.25 + Math.random() * 0.45
+      });
+    }
+  }
+
+  resize();
+  initParticles();
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('resize', function() { resize(); initParticles(); });
+  }
+
+  function drawFrame(t) {
+    ctx.clearRect(0, 0, W, H);
+
+    // Twinkling stars
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const a = 0.2 + 0.65 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = s.warm ? '#ffe2a8' : '#cdd8ff';
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Floating golden embers
+    if (glowSprite) {
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        const mx = m.x + Math.sin(t * m.swaySpeed + m.phase) * m.swayAmp;
+        const pulse = 0.7 + 0.3 * Math.sin(t * 0.0015 + m.phase);
+        ctx.globalAlpha = m.alpha * pulse;
+        ctx.drawImage(glowSprite, mx - m.size / 2, m.y - m.size / 2, m.size, m.size);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Shooting stars (meteor streaks)
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const mt = meteors[i];
+      const age = (t - mt.start) / mt.life;
+      if (age >= 1) { meteors.splice(i, 1); continue; }
+      const hx = mt.x + mt.vx * (t - mt.start);
+      const hy = mt.y + mt.vy * (t - mt.start);
+      const tx = hx - mt.vx * 260;
+      const ty = hy - mt.vy * 260;
+      const fade = Math.sin(age * Math.PI);
+      if (ctx.createLinearGradient) {
+        const grad = ctx.createLinearGradient(hx, hy, tx, ty);
+        grad.addColorStop(0, 'rgba(255, 240, 205, ' + (0.85 * fade) + ')');
+        grad.addColorStop(1, 'rgba(255, 200, 120, 0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+      }
+    }
+  }
+
+  if (reduced) {
+    drawFrame(0);
+    return;
+  }
+
+  let last = 0;
+  function loop(t) {
+    const dt = last ? Math.min(50, t - last) : 16;
+    last = t;
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+      m.y -= m.vy * dt;
+      if (m.y < -20) { m.y = H + 20; m.x = Math.random() * W; }
+    }
+    if (t >= nextMeteor) {
+      nextMeteor = t + 6500 + Math.random() * 7500;
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      meteors.push({
+        x: Math.random() * W * 0.8 + W * 0.1,
+        y: Math.random() * H * 0.35,
+        vx: dir * 0.55,
+        vy: 0.32,
+        start: t,
+        life: 900 + Math.random() * 500
+      });
+    }
+    drawFrame(t);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* ===================== 31 MINI MAGIC CIRCLES (verified logic) ===================== */
 const stage = document.getElementById('stage');
 const HOUR_MS = 3600 * 1000;
 const MARK_WINDOW_MS = 60 * 1000; // brief window for the two 1-hour 'mark' states (1 min)
@@ -446,61 +755,97 @@ const MINI_SVG =
       '<polygon class="mc-hex" points="50.00,12.00 82.91,69.00 17.09,69.00"/>' +
       '<polygon class="mc-hex" points="50.00,88.00 17.09,31.00 82.91,31.00"/>' +
     '</g>' +
+    '<g class="mc-rot-rev">' +
+      '<circle class="mc-dash-rev" cx="50" cy="50" r="26"/>' +
+    '</g>' +
     '<circle class="mc-inner" cx="50" cy="50" r="31"/>' +
   '</svg>';
 
 const nodes = [];
+let nodeIndex = 0;
 
-function addNode(offset, xPct, yPct, isCenter) {
+function addNode(offset, xPct, yPct) {
   const a = document.createElement('a');
   const sign = offset >= 0 ? '+' : '-';
   const labelText = sign + Math.abs(offset);
   a.href = 'utc' + sign + Math.abs(offset) + '.html';
-  a.className = 'tz-node st-mid' + (isCenter ? ' center' : '');
+  a.className = 'tz-node st-mid';
   a.style.left = xPct + '%';
   a.style.top = yPct + '%';
   a.setAttribute('aria-label', 'UTC' + labelText);
-  a.innerHTML = MINI_SVG;
+
+  // Staggered negative delays so levitation & ripples are already out-of-phase on load
+  const floatDelay = (-nodeIndex * 0.41).toFixed(2) + 's';
+  const rippleDelay = (-(nodeIndex * 0.73) % 6).toFixed(2) + 's';
+  nodeIndex++;
+
+  const ripple = document.createElement('span');
+  ripple.className = 'mc-ripple';
+  ripple.style.animationDelay = rippleDelay;
+
+  const floatWrap = document.createElement('div');
+  floatWrap.className = 'tz-float';
+  floatWrap.style.animationDelay = floatDelay;
+  floatWrap.innerHTML = MINI_SVG;
+
   const label = document.createElement('span');
   label.className = 'tz-label';
-  const pre = document.createElement('span');
-  pre.className = 'utc-p';
-  pre.textContent = 'UTC';
-  label.appendChild(pre);
-  label.appendChild(document.createTextNode(labelText));
-  a.appendChild(label);
+  label.textContent = labelText;
+  floatWrap.appendChild(label);
+
+  a.appendChild(ripple);
+  a.appendChild(floatWrap);
   stage.appendChild(a);
 
-  nodes.push({
+  const nodeObj = {
     el: a,
     prog: a.querySelector('.mc-prog'),
     offset: offset,
+    xPct: xPct,
+    yPct: yPct,
+    idx: nodes.length,
+    hover: false,
+    urgency: 1,
+    mcColor: '#7d9bff',
     labelText: labelText,
     state: 'st-mid',
-    lastTitle: ''
-  });
+    lastTitle: '',
+    timerColor: ''
+  };
+  a.addEventListener('mouseenter', function() { nodeObj.hover = true; });
+  a.addEventListener('mouseleave', function() { nodeObj.hover = false; });
+  nodes.push(nodeObj);
 }
 
-function layoutRing(count, radiusPct, posOffsets, negOffsets) {
-  const pts = [];
-  for (let i = 0; i < count; i++) {
-    const a = -Math.PI / 2 + (i + 0.5) * (2 * Math.PI / count);
-    pts.push({
-      x: 50 + radiusPct * Math.cos(a),
-      y: 50 + radiusPct * Math.sin(a),
-      right: Math.cos(a) > 0
-    });
+// Three spread-out concentric layers (31 circles; open center reveals the mandala):
+//   Ring 1 (inner, 11): +0 on the top meridian (12 o'clock), +1..+5 down the right, -1..-5 mirrored on left
+//   Ring 2 (middle, 10): +6..+10 on right, -6..-10 mirrored on left (staggered phase)
+//   Ring 3 (outer, 10): +11..+15 on right, -11..-15 mirrored on left (staggered phase)
+function addInnerRing11(R) {
+  const step = (2 * Math.PI) / 11;
+  addNode(0, 50, 50 - R); // +0 on top meridian, out of the very center
+  for (let k = 1; k <= 5; k++) {
+    const a = -Math.PI / 2 + k * step;
+    const dx = R * Math.cos(a), dy = R * Math.sin(a);
+    addNode(k, 50 + dx, 50 + dy);
+    addNode(-k, 50 - dx, 50 + dy);
   }
-  const right = pts.filter(p => p.right).sort((a, b) => a.y - b.y);
-  const left = pts.filter(p => !p.right).sort((a, b) => a.y - b.y);
-  posOffsets.forEach((o, i) => { if (right[i]) addNode(o, right[i].x, right[i].y, false); });
-  negOffsets.forEach((o, i) => { if (left[i]) addNode(o, left[i].x, left[i].y, false); });
 }
 
-// Center UTC+0, inner ring +1..+7 / -1..-7, outer ring +8..+15 / -8..-15
-addNode(0, 50, 50, true);
-layoutRing(14, 26.5, [1,2,3,4,5,6,7], [-1,-2,-3,-4,-5,-6,-7]);
-layoutRing(16, 40.5, [8,9,10,11,12,13,14,15], [-8,-9,-10,-11,-12,-13,-14,-15]);
+function addMirrorRing10(R, phaseDeg, posOffsets, negOffsets) {
+  const right = [];
+  for (let j = 0; j < 5; j++) {
+    const a = (-72 + j * 36 + phaseDeg) * Math.PI / 180;
+    right.push({ dx: R * Math.cos(a), y: 50 + R * Math.sin(a) });
+  }
+  right.sort((a, b) => a.y - b.y); // top -> bottom
+  posOffsets.forEach((o, i) => addNode(o, 50 + right[i].dx, right[i].y));
+  negOffsets.forEach((o, i) => addNode(o, 50 - right[i].dx, right[i].y));
+}
+
+addInnerRing11(24.24);
+addMirrorRing10(32.6, -8.25, [6,7,8,9,10], [-6,-7,-8,-9,-10]);
+addMirrorRing10(40.96, -0.75, [11,12,13,14,15], [-11,-12,-13,-14,-15]);
 
 function interpHex(c1, c2, t) {
   const r = Math.round(parseInt(c1.slice(1,3),16) + (parseInt(c2.slice(1,3),16) - parseInt(c1.slice(1,3),16)) * t);
@@ -531,8 +876,6 @@ function updateMagicCircles() {
     const msSince = now - prevT;   // time since most recent New Year (>= 0)
 
     // Exact timer color on utc<offset>.html at this instant:
-    //  - during its 24h pause [prevT, prevT + DAY_MS): red #ff0000
-    //  - otherwise: fixed 24h scale min(1, msUntil / DAY_MS)
     const timerRatio = msSince < DAY_MS ? 0 : Math.min(1, msUntil / DAY_MS);
     const timerColor = getTimerColor(timerRatio);
     n.el.style.setProperty('--mc-text', timerColor);
@@ -542,6 +885,7 @@ function updateMagicCircles() {
     if (msSince >= HOUR_MS && msSince < HOUR_MS + MARK_WINDOW_MS) {
       // 5. after 1 hour mark — just passed T+1h
       state = 'st-mark-after';
+      n.mcColor = '#ffd76a';
       n.el.style.removeProperty('--mc');
       const leftMs = (HOUR_MS + MARK_WINDOW_MS) - msSince;
       const f = Math.min(1, Math.max(0, leftMs / MARK_WINDOW_MS));
@@ -551,6 +895,7 @@ function updateMagicCircles() {
     } else if (msSince < HOUR_MS) {
       // 4. after 1 hour > now > new year — inside the hour after New Year
       state = 'st-after';
+      n.mcColor = '#35ffab';
       n.el.style.setProperty('--mc', '#35ffab');
       const f = Math.min(1, Math.max(0, msSince / HOUR_MS));
       n.prog.style.strokeDasharray = PROG_CIRC;
@@ -559,6 +904,7 @@ function updateMagicCircles() {
     } else if (msUntil <= HOUR_MS && msUntil > HOUR_MS - MARK_WINDOW_MS) {
       // 1. before 1 hour mark — just hit T-1h
       state = 'st-mark-before';
+      n.mcColor = '#c76bff';
       n.el.style.setProperty('--mc', '#c76bff');
       n.prog.style.strokeDasharray = PROG_CIRC;
       n.prog.style.strokeDashoffset = '0';
@@ -569,6 +915,8 @@ function updateMagicCircles() {
       const col = msUntil > HOUR_MS * 0.5
         ? interpHex('#ffcc00', '#ff7700', (1 - msUntil / HOUR_MS) * 2)
         : interpHex('#ff7700', '#ff1111', 1 - (msUntil / (HOUR_MS * 0.5)));
+      n.mcColor = col;
+      n.urgency = msUntil / HOUR_MS;
       n.el.style.setProperty('--mc', col);
       const f = Math.min(1, Math.max(0, msUntil / HOUR_MS));
       n.prog.style.strokeDasharray = PROG_CIRC;
@@ -577,6 +925,8 @@ function updateMagicCircles() {
     } else {
       // 3. after 1 hour < now < before 1 hour — long middle span of the year
       state = 'st-mid';
+      n.mcColor = '#7d9bff';
+      n.urgency = 1;
       n.el.style.removeProperty('--mc');
       title = 'UTC' + n.labelText + ' · middle span (' + fmtShort(msUntil) + ' to New Year)';
     }
@@ -595,6 +945,427 @@ function updateMagicCircles() {
 
 updateMagicCircles();
 setInterval(updateMagicCircles, 1000);
+
+/* ===================== WHOLE-PAGE EFFECTS FROM EACH MAGIC CIRCLE =====================
+ * Each node's effect on the whole page changes with its time state:
+ *  st-mid         -> arcane ley-lines with energy packets streaming to the center
+ *  st-mark-before -> jagged violet arc lightning + page-wide shockwaves
+ *  st-hour        -> converging spiral fire streams into the circle's heart (faster near 0)
+ *  st-after       -> starfire firework bursts + emerald light wash across the page
+ *  st-mark-after  -> rotating solar sunbeams fanning across the page + rising gold sparks
+ * ========================================================================== */
+(function startPageWideFx() {
+  const fxCanvas = document.getElementById('fxCanvas');
+  if (!fxCanvas || !fxCanvas.getContext) return;
+  const ctx = fxCanvas.getContext('2d');
+  if (!ctx) return;
+  const wrapEl = document.querySelector('.circle-wrap');
+  const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let W = 1280, H = 800, dpr = 1;
+  const parts = [];     // moving particles (fire spiral, starburst sparks, rising sparks)
+  const waves = [];     // expanding shockwave / halo rings
+  const bolts = [];     // transient lightning flashes (node -> page or node -> node)
+  const streaks = [];   // firework launch streaks across the page
+  const glowCache = {};
+  let beamSprite = null;
+  const MAX_PARTS = 1200;
+
+  function resizeFxCanvas() {
+    W = (typeof window !== 'undefined' && window.innerWidth) || 1280;
+    H = (typeof window !== 'undefined' && window.innerHeight) || 800;
+    dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+    fxCanvas.width = Math.floor(W * dpr);
+    fxCanvas.height = Math.floor(H * dpr);
+  }
+  resizeFxCanvas();
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('resize', resizeFxCanvas);
+  }
+
+  function hexRgb(hex) {
+    const h = (hex || '#7d9bff').replace('#', '');
+    return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+  }
+  function rgba(hex, a) {
+    const c = hexRgb(hex);
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.max(0, Math.min(1, a)) + ')';
+  }
+  function quantHex(hex) {
+    const c = hexRgb(hex);
+    const q = v => Math.min(255, Math.round(v / 24) * 24);
+    const h = v => q(v).toString(16).padStart(2, '0');
+    return '#' + h(c[0]) + h(c[1]) + h(c[2]);
+  }
+  function glowSprite(hex) {
+    const key = quantHex(hex);
+    if (glowCache[key]) return glowCache[key];
+    if (typeof document.createElement !== 'function') return null;
+    const sp = document.createElement('canvas');
+    sp.width = 64; sp.height = 64;
+    const sc = sp.getContext && sp.getContext('2d');
+    if (!sc) return null;
+    const g = sc.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, rgba(hex, 0.92));
+    g.addColorStop(0.35, rgba(hex, 0.38));
+    g.addColorStop(1, rgba(hex, 0));
+    sc.fillStyle = g;
+    sc.fillRect(0, 0, 64, 64);
+    glowCache[key] = sp;
+    return sp;
+  }
+  function drawGlow(x, y, radius, hex, alpha) {
+    if (!(alpha > 0.003) || radius <= 0) return;
+    const sp = glowSprite(hex);
+    if (sp && ctx.drawImage) {
+      ctx.globalAlpha = Math.min(1, alpha);
+      ctx.drawImage(sp, x - radius, y - radius, radius * 2, radius * 2);
+      ctx.globalAlpha = 1;
+    } else if (ctx.fillStyle !== undefined && ctx.arc) {
+      ctx.fillStyle = rgba(hex, alpha);
+      ctx.beginPath();
+      ctx.arc(x, y, radius * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Pre-render one sunbeam fan sprite (7 soft wedges) -> single drawImage per node per frame
+  function buildBeamSprite() {
+    if (typeof document.createElement !== 'function') return null;
+    const sp = document.createElement('canvas');
+    sp.width = 512; sp.height = 512;
+    const sc = sp.getContext && sp.getContext('2d');
+    if (!sc || !sc.createRadialGradient) return null;
+    const rays = 7, spread = 0.14, R = 250;
+    for (let r = 0; r < rays; r++) {
+      const a = (r * Math.PI * 2) / rays;
+      const g = sc.createRadialGradient(256, 256, 0, 256, 256, R);
+      g.addColorStop(0, 'rgba(255, 215, 106, 0.22)');
+      g.addColorStop(0.45, 'rgba(255, 215, 106, 0.06)');
+      g.addColorStop(1, 'rgba(255, 215, 106, 0)');
+      sc.fillStyle = g;
+      sc.beginPath();
+      sc.moveTo(256, 256);
+      sc.arc(256, 256, R, a - spread, a + spread);
+      sc.closePath();
+      sc.fill();
+    }
+    return sp;
+  }
+  beamSprite = buildBeamSprite();
+
+  let simNow = 0;
+  function spawnWave(x, y, maxR, color, life, width) {
+    if (waves.length >= 120) waves.shift();
+    waves.push({ x: x, y: y, maxR: maxR, color: color, start: simNow, life: life, width: width });
+  }
+
+  function lightningPath(x1, y1, x2, y2) {
+    const segs = 10;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    for (let i = 1; i < segs; i++) {
+      const u = i / segs;
+      const jag = (Math.random() - 0.5) * len * 0.15;
+      ctx.lineTo(x1 + dx * u + nx * jag, y1 + dy * u + ny * jag);
+    }
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  function drawBolt(b, nowMs) {
+    const u = (nowMs - b.start) / b.life;
+    if (u < 0 || u >= 1) return;
+    const a = (1 - u) * b.alpha;
+    ctx.strokeStyle = rgba(b.color, a * 0.35);
+    ctx.lineWidth = b.width * 4.5;
+    lightningPath(b.x1, b.y1, b.x2, b.y2);
+    ctx.strokeStyle = rgba(b.color, a * 0.8);
+    ctx.lineWidth = b.width * 1.8;
+    lightningPath(b.x1, b.y1, b.x2, b.y2);
+    ctx.strokeStyle = rgba('#ffffff', a);
+    ctx.lineWidth = b.width * 0.7;
+    lightningPath(b.x1, b.y1, b.x2, b.y2);
+  }
+
+  function spawnBolt(x1, y1, x2, y2, color, life, alpha, width) {
+    if (bolts.length >= 90) bolts.shift();
+    bolts.push({ x1: x1, y1: y1, x2: x2, y2: y2, color: color, start: simNow, life: life, alpha: alpha, width: width });
+  }
+
+  const lastFireBurst = new Array(nodes.length).fill(0).map((_, i) => -(i * 173) % 1400);
+  const lastWaveAt = new Array(nodes.length).fill(0).map((_, i) => -(i * 97) % 400);
+  const lastBoltAt = new Array(nodes.length).fill(0);
+  const fireAccum = new Array(nodes.length).fill(0);
+  const riseAccum = new Array(nodes.length).fill(0);
+  let lastTick = 0;
+
+  function drawStep(dtMs, nowMs) {
+    simNow = nowMs;
+    const dt = dtMs / 1000;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+
+    let wrapRect = { left: (W - Math.min(W, H) * 0.96) / 2, top: (H - Math.min(W, H) * 0.96) / 2, width: Math.min(W, H) * 0.96, height: Math.min(W, H) * 0.96 };
+    if (wrapEl && typeof wrapEl.getBoundingClientRect === 'function') {
+      const r = wrapEl.getBoundingClientRect();
+      if (r && r.width > 0) wrapRect = r;
+    }
+    const cx = wrapRect.left + wrapRect.width * 0.5;
+    const cy = wrapRect.top + wrapRect.height * 0.5;
+    const S = Math.min(W, H) / 800;
+
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      const nx = wrapRect.left + (n.xPct / 100) * wrapRect.width;
+      const ny = wrapRect.top + (n.yPct / 100) * wrapRect.height;
+      const boost = n.hover ? 1.8 : 1;
+      const col = n.mcColor || '#7d9bff';
+
+      if (n.state === 'st-mid') {
+        // 1. Arcane ley-line across the page into the heart of the circle + flowing light packets
+        ctx.strokeStyle = rgba('#7d9bff', n.hover ? 0.20 : 0.05);
+        ctx.lineWidth = n.hover ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.moveTo(nx, ny);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+
+        for (let k = 0; k < 2; k++) {
+          const u = ((nowMs * 0.00007) + i * 0.137 + k * 0.5) % 1;
+          const px = nx + (cx - nx) * u;
+          const py = ny + (cy - ny) * u;
+          drawGlow(px, py, 16 * S, '#9db8ff', (n.hover ? 0.8 : 0.42) * Math.sin(u * Math.PI));
+        }
+        drawGlow(nx, ny, 62 * S, '#7d9bff', (n.hover ? 0.18 : 0.055));
+      }
+      else if (n.state === 'st-mark-before') {
+        // 2. Violet surge: lightning arcing across the page AND chaining between other magic circles + shockwaves
+        drawGlow(nx, ny, Math.max(W, H) * 0.24, '#c76bff', 0.13 * boost);
+        if (nowMs - lastBoltAt[i] > (n.hover ? 90 : 180)) {
+          lastBoltAt[i] = nowMs;
+          for (let b = 0; b < 2; b++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = (0.22 + Math.random() * 0.35) * Math.max(W, H);
+            const tx = Math.max(0, Math.min(W, nx + Math.cos(ang) * dist));
+            const ty = Math.max(0, Math.min(H, ny + Math.sin(ang) * dist));
+            spawnBolt(nx, ny, tx, ty, '#c76bff', 170, 0.75, 1.5);
+          }
+          // Chain arc to another random magic circle on the page
+          if (nodes.length > 1 && Math.random() < 0.75) {
+            const other = nodes[Math.floor(Math.random() * nodes.length)];
+            if (other !== n) {
+              const ox = wrapRect.left + (other.xPct / 100) * wrapRect.width;
+              const oy = wrapRect.top + (other.yPct / 100) * wrapRect.height;
+              spawnBolt(nx, ny, ox, oy, '#d896ff', 190, 0.55, 1.2);
+            }
+          }
+        }
+        if (nowMs - lastWaveAt[i] > 420) {
+          lastWaveAt[i] = nowMs;
+          spawnWave(nx, ny, Math.max(W, H) * 1.15, '#c76bff', 1350, 3.2);
+        }
+      }
+      else if (n.state === 'st-hour') {
+        // 3. Converging spiral fire river into the heart of the circle (urgency 1 -> 0 as midnight nears)
+        const heat = 1 - Math.max(0, Math.min(1, typeof n.urgency === 'number' ? n.urgency : 1));
+        drawGlow(nx, ny, Math.min(W, H) * (0.2 + 0.26 * heat), col, (0.15 + 0.18 * heat) * boost);
+
+        ctx.strokeStyle = rgba(col, 0.14 + 0.26 * heat);
+        ctx.lineWidth = (1.5 + 3 * heat) * (0.85 + 0.15 * Math.sin(nowMs * 0.012));
+        ctx.beginPath();
+        ctx.moveTo(nx, ny);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+
+        fireAccum[i] += dtMs * (0.016 + 0.055 * heat) * boost;
+        while (fireAccum[i] >= 1) {
+          fireAccum[i] -= 1;
+          if (parts.length >= MAX_PARTS) break;
+          const r0 = Math.hypot(nx - cx, ny - cy);
+          parts.push({
+            kind: 'fire', ang0: Math.atan2(ny - cy, nx - cx), r0: r0,
+            born: nowMs, life: 1500 + Math.random() * 900,
+            dir: (i % 2 === 0 ? 1 : -1), col: col, size: (2.2 + Math.random() * 2.4) * S
+          });
+        }
+      }
+      else if (n.state === 'st-after') {
+        // 4. Emerald celebration: launches fireworks outward from the node across the page + emerald wash
+        drawGlow(nx, ny, Math.min(W, H) * 0.28, '#35ffab', 0.14 * boost);
+        const interval = n.hover ? 650 : 1400;
+        if (nowMs - lastFireBurst[i] > interval) {
+          lastFireBurst[i] = nowMs + (Math.random() - 0.5) * 450;
+          // Pick an aerial burst point out across the page from this node
+          const ang = Math.atan2(ny - cy, nx - cx) + (Math.random() - 0.5) * 1.7;
+          const reach = (0.14 + Math.random() * 0.26) * Math.min(W, H);
+          const bx = Math.max(W * 0.08, Math.min(W * 0.92, nx + Math.cos(ang) * reach));
+          const by = Math.max(H * 0.08, Math.min(H * 0.92, ny + Math.sin(ang) * reach));
+
+          if (streaks.length < 60) {
+            streaks.push({ x1: nx, y1: ny, x2: bx, y2: by, start: nowMs, life: 420 });
+          }
+          // Burst particles (born at burst point slightly in the future via start offset)
+          const cols = ['#35ffab', '#a8ffdc', '#ffe28a', '#ffffff'];
+          const count = 28;
+          const delay = Math.hypot(bx - nx, by - ny) / (Math.min(W, H) * 1.4);
+          for (let k = 0; k < count; k++) {
+            if (parts.length >= MAX_PARTS) break;
+            const a = (Math.PI * 2 * k) / count + (Math.random() - 0.5) * 0.25;
+            const spd = (65 + Math.random() * 165) * S;
+            parts.push({
+              kind: 'star', x: bx, y: by,
+              vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+              born: nowMs + delay, life: 1350 + Math.random() * 1000,
+              col: cols[k % cols.length], size: (1.8 + Math.random() * 2) * S, seed: Math.random() * 10
+            });
+          }
+          if (nowMs - lastWaveAt[i] > 900) {
+            lastWaveAt[i] = nowMs;
+            spawnWave(nx, ny, Math.min(W, H) * 0.5, '#35ffab', 1800, 2.4);
+          }
+        }
+      }
+      else if (n.state === 'st-mark-after') {
+        // 5. Solar gold seal: rotating sunbeam fan sweeping across the entire page + rising golden sparks
+        drawGlow(nx, ny, Math.min(W, H) * 0.28, '#ffd76a', 0.14);
+        const R = Math.hypot(Math.max(nx, W - nx), Math.max(ny, H - ny)) * 1.15;
+        if (beamSprite && ctx.drawImage) {
+          ctx.save();
+          ctx.translate(nx, ny);
+          ctx.rotate(nowMs * 0.00025 * (i % 2 === 0 ? 1 : -1));
+          ctx.globalAlpha = 0.5;
+          ctx.drawImage(beamSprite, -R, -R, R * 2, R * 2);
+          ctx.restore();
+        }
+
+        riseAccum[i] += dtMs * 0.03 * boost;
+        while (riseAccum[i] >= 1) {
+          riseAccum[i] -= 1;
+          if (parts.length >= MAX_PARTS) break;
+          parts.push({
+            kind: 'rise', x: nx + (Math.random() - 0.5) * 50 * S, y: ny,
+            vx: (Math.random() - 0.5) * 18 * S, vy: -(55 + Math.random() * 55) * S,
+            born: nowMs, life: 2200 + Math.random() * 1200,
+            col: '#ffd76a', size: (2 + Math.random() * 2.2) * S
+          });
+        }
+      }
+    }
+
+    // Launch streaks (node -> burst point)
+    for (let i = streaks.length - 1; i >= 0; i--) {
+      const st = streaks[i];
+      const u = (nowMs - st.start) / st.life;
+      if (u >= 1 || u < 0) {
+        if (u >= 1) { streaks[i] = streaks[streaks.length - 1]; streaks.pop(); }
+        continue;
+      }
+      const head = Math.min(1, u * 2.2);
+      const tail = Math.max(0, u * 2.2 - 0.55);
+      const hx = st.x1 + (st.x2 - st.x1) * head, hy = st.y1 + (st.y2 - st.y1) * head;
+      const tx = st.x1 + (st.x2 - st.x1) * tail, ty = st.y1 + (st.y2 - st.y1) * tail;
+      ctx.strokeStyle = rgba('#35ffab', (1 - u) * 0.55);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+      drawGlow(hx, hy, 14 * S, '#d9ffef', (1 - u) * 0.9);
+    }
+
+    // Lightning bolts
+    for (let i = bolts.length - 1; i >= 0; i--) {
+      const b = bolts[i];
+      const u = (nowMs - b.start) / b.life;
+      if (u >= 1 || u < 0) {
+        if (u >= 1) bolts.splice(i, 1);
+        continue;
+      }
+      drawBolt(b, nowMs);
+    }
+
+    // Particles
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      const ageMs = nowMs - p.born;
+      if (ageMs < 0) continue;
+      const u = ageMs / p.life;
+      if (u >= 1) {
+        parts[i] = parts[parts.length - 1];
+        parts.pop();
+        continue;
+      }
+      if (p.kind === 'fire') {
+        const e = u * u;
+        const r = p.r0 * (1 - e);
+        const a = p.ang0 + p.dir * u * 3.4;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        drawGlow(x, y, p.size * 3.2, p.col, 0.6 * Math.sin(u * Math.PI) + 0.15);
+        if (ctx.fillStyle !== undefined && ctx.arc) {
+          ctx.fillStyle = u > 0.7 ? '#fff6d8' : rgba(p.col, 0.9);
+          ctx.beginPath();
+          ctx.arc(x, y, p.size * (1 - u * 0.4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (p.kind === 'star') {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= Math.pow(0.45, dt);
+        p.vy = p.vy * Math.pow(0.45, dt) + 48 * S * dt;
+        const tw = 0.55 + 0.45 * Math.sin(nowMs * 0.03 + (p.seed || 0) * 7);
+        drawGlow(p.x, p.y, p.size * 3.5, p.col, (1 - u) * 0.75);
+        if (ctx.fillStyle !== undefined && ctx.arc) {
+          ctx.fillStyle = rgba(p.col, (1 - u) * tw);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (1 - u * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (p.kind === 'rise') {
+        p.x += (p.vx + Math.sin(nowMs * 0.003 + p.born) * 18 * S) * dt;
+        p.y += p.vy * dt;
+        drawGlow(p.x, p.y, p.size * 3.5, p.col, Math.sin(u * Math.PI) * 0.75);
+      }
+    }
+
+    // Expanding shockwave / halo rings
+    for (let i = waves.length - 1; i >= 0; i--) {
+      const w = waves[i];
+      const u = (nowMs - w.start) / w.life;
+      if (u >= 1 || u < 0) {
+        if (u >= 1) waves.splice(i, 1);
+        continue;
+      }
+      const ease = 1 - Math.pow(1 - u, 2.2);
+      const r = 8 + (w.maxR - 8) * ease;
+      ctx.strokeStyle = rgba(w.color, (1 - u) * 0.55);
+      ctx.lineWidth = Math.max(0.6, w.width * (1 - u));
+      ctx.beginPath();
+      ctx.arc(w.x, w.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  if (reduced) {
+    drawStep(0, 0);
+    return;
+  }
+
+  function loop(nowMs) {
+    const dt = lastTick ? Math.min(50, nowMs - lastTick) : 16;
+    lastTick = nowMs;
+    drawStep(dt, nowMs);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
