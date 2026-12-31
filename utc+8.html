@@ -707,7 +707,9 @@ function tick() {
     cycleTotal = targetTime - now;
   }
   const remaining = Math.max(0, targetTime - now);
-  const ratio = cycleTotal > 0 ? remaining / cycleTotal : 0;
+  // Fixed 24-hour color scale: color depends ONLY on actual time remaining, never on
+  // page-load time (>=24h green, 12h yellow, 6h orange, ->0 red). Refresh never changes it.
+  const ratio = Math.min(1, remaining / DAY_MS);
   const color = getColorForRatio(ratio);
   updateDisplay(formatTime(remaining), color);
   document.title = formatTime(remaining).split('.')[0] + ' · ' + tzLabel();
