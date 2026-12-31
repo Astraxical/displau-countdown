@@ -144,13 +144,16 @@
   .pause-hint {
     position: relative;
     z-index: 2;
-    margin-top: 1.5rem;
-    font-size: 0.85rem;
+    margin-top: 1.25rem;
+    font-size: clamp(1.1rem, 2.4vw, 1.8rem);
+    font-weight: 700;
+    line-height: 1.5;
     color: #ffcc00;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-transform: none;
+    white-space: pre-line;
     text-align: center;
-    max-width: 80vw;
+    max-width: 90vw;
     opacity: 0;
     transition: opacity 0.3s;
   }
@@ -685,7 +688,7 @@ function tick() {
     updateDisplay('00:00.00', getColorForRatio(0));
     const hint = document.getElementById('pauseHint');
     hint.classList.add('visible');
-    hint.textContent = '🎆 Pausing · resuming in ' + formatTime(pauseEndsAt - now);
+    hint.textContent = 'Happy New Year\n<' + formatTime(pauseEndsAt - now) + '>';
     document.title = tzLabel() + ' · pausing';
     maybeStartSong(now);
     return;
