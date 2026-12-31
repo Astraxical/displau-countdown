@@ -85,6 +85,7 @@
   .spin-astro { animation: spinCW 95s linear infinite; }
   .spin-mandala { animation: spinCW 120s linear infinite; }
   .spin-mandala2 { animation: spinCCW 75s linear infinite; }
+  .spin-complex { animation: spinCW 110s linear infinite; }
   .comet-cw { animation: spinCW 15s linear infinite; filter: drop-shadow(0 0 6px rgba(255, 214, 130, 0.85)); }
   .comet-ccw { animation: spinCCW 10s linear infinite; filter: drop-shadow(0 0 6px rgba(255, 214, 130, 0.8)); }
 
@@ -361,7 +362,7 @@
     .tz-label { font-size: 8px; letter-spacing: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .spin-cw-slow, .spin-hex, .spin-astro, .spin-mandala, .spin-mandala2,
+    .spin-cw-slow, .spin-hex, .spin-astro, .spin-mandala, .spin-mandala2, .spin-complex,
     .comet-cw, .comet-ccw, .sweep-light, .bg-aura, .tz-float, .mc-ripple,
     .mc-rot, .mc-rot-rev, .mc-svg { animation: none !important; }
   }
@@ -582,6 +583,52 @@
       <circle cx="500" cy="500" r="176" class="dash-circle"/>
       <polygon points="500.00,342.00 579.00,636.83 363.17,421.00 658.00,500.00 363.17,579.00 579.00,363.17 500.00,658.00 421.00,363.17 636.83,579.00 342.00,500.00 636.83,421.00 421.00,636.83" class="mandal-star inner-star"/>
   </svg>
+  <svg class="alchemy-svg spin-complex" viewBox="0 0 1000 1000" aria-hidden="true">
+      <!-- Flower of Life core: central circle + 6 surrounding -->
+      <circle cx="500" cy="500" r="186" class="mandal-petal"/>
+      <circle cx="686.00" cy="500.00" r="186" class="mandal-petal"/>
+      <circle cx="314.00" cy="500.00" r="186" class="mandal-petal"/>
+      <circle cx="593.00" cy="321.00" r="186" class="mandal-petal"/>
+      <circle cx="407.00" cy="321.00" r="186" class="mandal-petal"/>
+      <circle cx="593.00" cy="679.00" r="186" class="mandal-petal"/>
+      <circle cx="407.00" cy="679.00" r="186" class="mandal-petal"/>
+      <!-- Second ring of flower of life (12 petals) -->
+      <circle cx="872.00" cy="500.00" r="186" class="mandal-petal"/>
+      <circle cx="779.00" cy="762.00" r="186" class="mandal-petal"/>
+      <circle cx="686.00" cy="872.00" r="186" class="mandal-petal"/>
+      <circle cx="500.00" cy="872.00" r="186" class="mandal-petal"/>
+      <circle cx="314.00" cy="872.00" r="186" class="mandal-petal"/>
+      <circle cx="221.00" cy="762.00" r="186" class="mandal-petal"/>
+      <circle cx="128.00" cy="500.00" r="186" class="mandal-petal"/>
+      <circle cx="221.00" cy="238.00" r="186" class="mandal-petal"/>
+      <circle cx="314.00" cy="128.00" r="186" class="mandal-petal"/>
+      <circle cx="500.00" cy="128.00" r="186" class="mandal-petal"/>
+      <circle cx="686.00" cy="128.00" r="186" class="mandal-petal"/>
+      <circle cx="779.00" cy="238.00" r="186" class="mandal-petal"/>
+      <!-- Outer sacred rings -->
+      <circle cx="500" cy="500" r="462" class="ring ring-strong"/>
+      <circle cx="500" cy="500" r="428" class="ring dash-ring"/>
+      <circle cx="500" cy="500" r="394" class="ring ring-soft"/>
+      <circle cx="500" cy="500" r="336" class="ring ring-mid"/>
+      <circle cx="500" cy="500" r="240" class="ring ring-soft"/>
+      <circle cx="500" cy="500" r="122" class="ring ring-soft"/>
+      <!-- Hexagram / Merkaba -->
+      <polygon points="500.00,88.00 856.00,656.00 144.00,656.00" class="hex"/>
+      <polygon points="500.00,912.00 144.00,344.00 856.00,344.00" class="hex"/>
+      <!-- Inner seed of life circles -->
+      <circle cx="500" cy="500" r="62" class="mandal-petal"/>
+      <circle cx="586.00" cy="500.00" r="62" class="mandal-petal"/>
+      <circle cx="414.00" cy="500.00" r="62" class="mandal-petal"/>
+      <circle cx="543.00" cy="362.00" r="62" class="mandal-petal"/>
+      <circle cx="457.00" cy="362.00" r="62" class="mandal-petal"/>
+      <circle cx="543.00" cy="638.00" r="62" class="mandal-petal"/>
+      <circle cx="457.00" cy="638.00" r="62" class="mandal-petal"/>
+      <!-- Astrological glyphs at cardinal points -->
+      <text x="500" y="80" text-anchor="middle" dominant-baseline="central" class="rune">☉</text>
+      <text x="500" y="920" text-anchor="middle" dominant-baseline="central" class="rune">☽</text>
+      <text x="920" y="500" text-anchor="middle" dominant-baseline="central" class="rune">☿</text>
+      <text x="80" y="500" text-anchor="middle" dominant-baseline="central" class="rune">♀</text>
+  </svg>
   <svg class="alchemy-svg comet-cw" viewBox="0 0 1000 1000" aria-hidden="true">
       <path d="M 883.02 241.65 A 462 462 0 0 1 962.00 500.00" class="comet-arc"/><circle cx="962.00" cy="500.00" r="5" class="comet-head"/><path d="M 77.94 687.91 A 462 462 0 0 1 38.00 500.00" class="comet-arc faint"/><circle cx="38.00" cy="500.00" r="3.5" class="comet-head"/><circle cx="38.00" cy="500.00" r="3.5" class="comet-head"/>
   </svg>
@@ -791,10 +838,18 @@ const MINI_SVG =
     '<circle class="mc-inner" cx="50" cy="50" r="31"/>' +
   '</svg>';
 
+// 3 concentric layers for ring nodes to cycle through (click to switch)
+window.LAYER_RADII = [17, 30, 43]; // % stage: inner, middle, outer ring radius
+window.LAYER_ORBIT = [   // per-layer orbit speed & direction (rigid ring per layer)
+  { speed: 0.8, dir: 1 },   // inner: slow CW
+  { speed: 1.2, dir: -1 },  // middle: faster CCW
+  { speed: 0.6, dir: 1 }    // outer: slowest CW
+];
+
 const nodes = [];
 let nodeIndex = 0;
 
-function addNode(offset, xPct, yPct, isCenter) {
+function addNode(offset, xPct, yPct, isCenter, layer) {
   const a = document.createElement('a');
   const sign = offset >= 0 ? '+' : '-';
   const labelText = isCenter ? '∞' : sign + Math.abs(offset);
@@ -843,9 +898,10 @@ function addNode(offset, xPct, yPct, isCenter) {
     yPct: yPct,
     baseXPct: xPct,
     baseYPct: yPct,
-    // Independent solar-system orbit: each node spins at its own speed/direction
-    orbitSpeed: 0.6 + Math.random() * 0.8,   // 0.6 .. 1.4 multiplier
-    orbitDir: Math.random() < 0.85 ? 1 : -1,  // mostly same direction, some reverse
+    layer: layer,
+    // Per-layer orbit (rigid ring): all nodes on a layer share speed/direction
+    orbitSpeed: layer !== undefined ? window.LAYER_ORBIT[layer].speed : 0,
+    orbitDir: layer !== undefined ? window.LAYER_ORBIT[layer].dir : 0,
     orbitAngle: 0,
     idx: nodes.length,
     hover: false,
@@ -858,33 +914,58 @@ function addNode(offset, xPct, yPct, isCenter) {
   };
   a.addEventListener('mouseenter', function() { nodeObj.hover = true; });
   a.addEventListener('mouseleave', function() { nodeObj.hover = false; });
+  // Click cycles the node through the 3 concentric layers (inner → middle → outer → inner)
+  if (!isCenter) {
+    a.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      nodeObj.layer = (nodeObj.layer + 1) % 3;
+      nodeObj.orbitSpeed = window.LAYER_ORBIT[nodeObj.layer].speed;
+      nodeObj.orbitDir = window.LAYER_ORBIT[nodeObj.layer].dir;
+      // Visual pulse feedback on layer switch
+      a.style.transform = 'translate(-50%, -50%) scale(1.35)';
+      setTimeout(() => { a.style.transform = 'translate(-50%, -50%) scale(1)'; }, 180);
+    });
+  }
   nodes.push(nodeObj);
 }
 
-// Kaleidoscope layout — golden-angle phyllotaxis spiral (no mirror symmetry).
-// Center button stays at the heart; all 30 ring nodes spiral outward, each at its
-// own unique radius and angle (~137.5° golden angle between consecutive nodes).
-const GOLDEN_ANGLE = 137.508 * Math.PI / 180; // ~2.4 rad
-const R_START = 23.0;   // inner radius (% stage), clears the center button
-const R_STEP = 0.72;    // radial step per node (% stage)
+// Kaleidoscope layout — golden-angle phyllotaxis spiral distributed across 3 layers.
+// Center button stays at the heart; ring nodes cycle through inner/middle/outer layers.
+// Click any node to cycle it to the next layer (inner → middle → outer → inner).
+// Each layer orbits as a rigid ring at its own speed — nodes on the same layer keep
+// fixed relative positions (no overlap); different layers rotate at different rates.
+const LAYER_RADII = [22, 34, 44]; // % stage: inner, middle, outer ring radius
+const LAYER_ORBIT = [   // per-layer orbit speed & direction
+  { speed: 0.8, dir: 1 },   // inner: slow CW
+  { speed: 1.2, dir: -1 },  // middle: faster CCW
+  { speed: 0.6, dir: 1 }    // outer: slowest CW
+];
+const LAYER_ANGLE_OFFSET = [0, 12, 24]; // degrees: stagger rings to break symmetry
 
-addNode(0, 50, 50, true); // center origin button at the heart
+addNode(0, 50, 50, true); // center origin button at the heart (no layer)
 
-// +0 also lives in the spiral (UTC+0 exists, just not at the very center)
-let spiralN = 0;
-spiralN++;
-const r0 = R_START + (spiralN - 1) * R_STEP;
-const theta0 = spiralN * GOLDEN_ANGLE;
-addNode(0, 50 + r0 * Math.cos(theta0), 50 + r0 * Math.sin(theta0), false);
-
-// ±1..±15 fill out the kaleidoscope spiral
-for (let k = 1; k <= 15; k++) {
-  for (const sign of [1, -1]) {
-    const offset = sign * k;
-    spiralN++;
-    const r = R_START + (spiralN - 1) * R_STEP;
-    const theta = spiralN * GOLDEN_ANGLE;
-    addNode(offset, 50 + r * Math.cos(theta), 50 + r * Math.sin(theta), false);
+// Distribute ±1..+15, -1..-15, and +0 across 3 rings (11/10/10 nodes), evenly spaced
+const NODES_PER_RING = [11, 10, 10];
+const RING_ANGLE_STEP = 360 / 10; // base 36° step
+let ringNode = 0;
+for (let layer = 0; layer < 3; layer++) {
+  const r = LAYER_RADII[layer];
+  const angleOffset = (LAYER_ANGLE_OFFSET[layer] * Math.PI) / 180;
+  const count = NODES_PER_RING[layer];
+  const step = (2 * Math.PI) / count;
+  for (let j = 0; j < count; j++) {
+    ringNode++;
+    if (ringNode === 1) {
+      // First ring node = UTC+0 (not at center, on the ring)
+      addNode(0, 50 + r * Math.cos(angleOffset), 50 + r * Math.sin(angleOffset), false, layer);
+      continue;
+    }
+    const k = ringNode - 1; // 1..30 after +0
+    const sign = k <= 15 ? 1 : -1;
+    const offset = sign * (k <= 15 ? k : k - 15); // +1..+15 then -1..-15
+    const theta = angleOffset + j * step;
+    addNode(offset, 50 + r * Math.cos(theta), 50 + r * Math.sin(theta), false, layer);
   }
 }
 
@@ -1439,10 +1520,10 @@ setInterval(updateMagicCircles, 1000);
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
       if (n.el.classList.contains('center')) continue; // center button stays at the heart
-      // Each node orbits at its own speed and direction
+      // Each node orbits at its own speed and direction on its current layer ring
       n.orbitAngle += dt * 0.0001 * n.orbitSpeed * n.orbitDir;
       const baseAngle = Math.atan2(n.baseYPct - 50, n.baseXPct - 50);
-      const r = Math.hypot(n.baseXPct - 50, n.baseYPct - 50);
+      const r = window.LAYER_RADII[n.layer];
       const angle = baseAngle + n.orbitAngle;
       n.xPct = 50 + r * Math.cos(angle);
       n.yPct = 50 + r * Math.sin(angle);
