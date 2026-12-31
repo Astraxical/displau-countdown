@@ -137,6 +137,7 @@
     pointer-events: auto;
     transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
+  .tz-node.center { width: 13vmin; height: 13vmin; }
   .tz-node:hover, .tz-node:focus-visible {
     transform: translate(-50%, -50%) scale(1.08);
     z-index: 6;
@@ -153,6 +154,40 @@
     justify-content: center;
     z-index: 1;
     animation: levitate 6.5s ease-in-out infinite;
+  }
+  .tz-body {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: tzSpin 24s linear infinite;
+  }
+  .tz-label {
+    animation: tzCounterSpin 24s linear infinite;
+  }
+  .tz-node.center .tz-body { animation-name: tzSpinCenter; animation-duration: 14s; animation-direction: reverse; }
+  .tz-node.center .tz-label { animation-name: tzCounterSpinCenter; animation-duration: 14s; }
+  .tz-node:hover .tz-body,
+  .tz-node:hover .tz-label {
+    animation-play-state: paused;
+  }
+  @keyframes tzSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes tzCounterSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-360deg); }
+  }
+  @keyframes tzSpinCenter {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-360deg); }
+  }
+  @keyframes tzCounterSpinCenter {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
   }
   @keyframes levitate {
     0%, 100% { transform: translateY(-2.6%); }
@@ -764,15 +799,15 @@ const MINI_SVG =
 const nodes = [];
 let nodeIndex = 0;
 
-function addNode(offset, xPct, yPct) {
+function addNode(offset, xPct, yPct, isCenter) {
   const a = document.createElement('a');
   const sign = offset >= 0 ? '+' : '-';
-  const labelText = sign + Math.abs(offset);
+  const labelText = isCenter ? '∞' : sign + Math.abs(offset);
   a.href = 'utc' + sign + Math.abs(offset) + '.html';
-  a.className = 'tz-node st-mid';
+  a.className = 'tz-node st-mid' + (isCenter ? ' center' : '');
   a.style.left = xPct + '%';
   a.style.top = yPct + '%';
-  a.setAttribute('aria-label', 'UTC' + labelText);
+  a.setAttribute('aria-label', isCenter ? 'UTC+0 (center)' : 'UTC' + labelText);
 
   // Staggered negative delays so levitation & ripples are already out-of-phase on load
   const floatDelay = (-nodeIndex * 0.41).toFixed(2) + 's';
@@ -786,12 +821,16 @@ function addNode(offset, xPct, yPct) {
   const floatWrap = document.createElement('div');
   floatWrap.className = 'tz-float';
   floatWrap.style.animationDelay = floatDelay;
-  floatWrap.innerHTML = MINI_SVG;
+
+  const tzBody = document.createElement('span');
+  tzBody.className = 'tz-body';
+  tzBody.innerHTML = MINI_SVG;
 
   const label = document.createElement('span');
   label.className = 'tz-label';
   label.textContent = labelText;
-  floatWrap.appendChild(label);
+  tzBody.appendChild(label);
+  floatWrap.appendChild(tzBody);
 
   a.appendChild(ripple);
   a.appendChild(floatWrap);
@@ -800,6 +839,7 @@ function addNode(offset, xPct, yPct) {
   const nodeObj = {
     el: a,
     prog: a.querySelector('.mc-prog'),
+    labelEl: label,
     offset: offset,
     xPct: xPct,
     yPct: yPct,
@@ -846,6 +886,22 @@ function addMirrorRing10(R, phaseDeg, posOffsets, negOffsets) {
 addInnerRing11(24.24);
 addMirrorRing10(32.6, -8.25, [6,7,8,9,10], [-6,-7,-8,-9,-10]);
 addMirrorRing10(40.96, -0.75, [11,12,13,14,15], [-11,-12,-13,-14,-15]);
+
+// Center origin — a blank obfuscated single-character button at the heart of the picker
+addNode(0, 50, 50, true);
+
+// Obfuscate the center button: its single character keeps morphing into mystical glyphs
+const centerNode = nodes.find(n => n.el.classList.contains('center'));
+if (centerNode && window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const chars = '∞∆ΩΣ∮✶⌘◈•·°☆★⚹⚺⚻⚼⚿⚛⚜⚝⚞⚟';
+  let last = '∞';
+  setInterval(() => {
+    let c;
+    do { c = chars[Math.floor(Math.random() * chars.length)]; } while (c === last);
+    last = c;
+    centerNode.labelEl.textContent = c;
+  }, 200);
+}
 
 function interpHex(c1, c2, t) {
   const r = Math.round(parseInt(c1.slice(1,3),16) + (parseInt(c2.slice(1,3),16) - parseInt(c1.slice(1,3),16)) * t);
