@@ -387,6 +387,21 @@ function nextNewYear(nowMs) {
   return target;
 }
 
+/**
+ * Most recent Jan 1 00:00 in this timezone (<= nowMs).
+ * Anchors the 1-day pause to REAL midnight, not to when the page was opened.
+ */
+function prevNewYear(nowMs) {
+  const tzShiftMs = TZ_OFFSET * 3600000;
+  let year = new Date(nowMs + tzShiftMs).getUTCFullYear();
+  let target = Date.UTC(year, 0, 1, 0, 0, 0, 0) - tzShiftMs;
+  while (target > nowMs) {
+    year -= 1;
+    target = Date.UTC(year, 0, 1, 0, 0, 0, 0) - tzShiftMs;
+  }
+  return target;
+}
+
 function fitDisplay() {
   const display = document.getElementById('display');
   if (!display) return;
@@ -646,49 +661,53 @@ if (LOCAL_AUDIO) {
 function tick() {
   const now = Date.now();
 
-  if (inPause) {
-    if (now >= pausedUntil) {
-      // 1-day celebration over — target the next real New Year (leap-year aware)
-      inPause = false;
-      stopFireworks();
-      targetTime = nextNewYear(now);
-      cycleTotal = targetTime - now;
-      document.body.classList.remove('reset');
-      const hint = document.getElementById('pauseHint');
-      hint.classList.remove('visible');
-      hint.textContent = '';
-    } else {
-      // Hold at 00:00.00 during the pause, fireworks playing
-      const pauseLeft = pausedUntil - now;
-      updateDisplay('00:00.00', getColorForRatio(0));
-      const hint = document.getElementById('pauseHint');
-      hint.classList.add('visible');
-      hint.textContent = '🎆 Pausing · resuming in ' + formatTime(pauseLeft);
-      document.title = tzLabel() + ' · pausing';
-      maybeStartSong(now);
-      return;
+  // 1-day pause window: [this timezone's latest Jan 1 midnight, midnight + 24h).
+  // Derived from wall clock on EVERY tick, so opening, reloading, or waking from
+  // sleep after midnight still shows 00:00.00 paused until midnight + 24h.
+  const lastMidnight = prevNewYear(now);
+  const pauseEndsAt = lastMidnight + PAUSE_MS;
+
+  if (now < pauseEndsAt) {
+    if (!inPause) {
+      inPause = true;
+      document.body.classList.add('reset');
+      startFireworks();
     }
+    pausedUntil = pauseEndsAt;
+    // Keep targetTime pinned to THIS midnight so:
+    //  - a song started at T-2:40 keeps playing seamlessly across midnight
+    //  - opening within the 10-min grace window still seeks to 2:40
+    targetTime = lastMidnight;
+    cycleTotal = 0;
+    updateDisplay('00:00.00', getColorForRatio(0));
+    const hint = document.getElementById('pauseHint');
+    hint.classList.add('visible');
+    hint.textContent = '🎆 Pausing · resuming in ' + formatTime(pauseEndsAt - now);
+    document.title = tzLabel() + ' · pausing';
+    maybeStartSong(now);
+    return;
   }
 
-  if (!targetTime) {
+  if (inPause) {
+    // Pause finished at midnight + 24h -> resume counting to next real New Year
+    inPause = false;
+    stopFireworks();
+    document.body.classList.remove('reset');
+    const hint = document.getElementById('pauseHint');
+    hint.classList.remove('visible');
+    hint.textContent = '';
+    targetTime = 0;
+  }
+
+  if (!targetTime || targetTime <= now) {
     targetTime = nextNewYear(now);
     cycleTotal = targetTime - now;
   }
-  let remaining = targetTime - now;
-
-  if (remaining <= 0) {
-    // Reached zero — start the 1-day pause with fireworks
-    inPause = true;
-    pausedUntil = now + PAUSE_MS;
-    document.body.classList.add('reset');
-    startFireworks();
-    remaining = 0;
-  }
-
+  const remaining = Math.max(0, targetTime - now);
   const ratio = cycleTotal > 0 ? remaining / cycleTotal : 0;
   const color = getColorForRatio(ratio);
-  updateDisplay(formatTime(Math.max(0, remaining)), color);
-  document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · ' + tzLabel();
+  updateDisplay(formatTime(remaining), color);
+  document.title = formatTime(remaining).split('.')[0] + ' · ' + tzLabel();
   maybeStartSong(now);
 }
 
