@@ -375,11 +375,14 @@ function tzLabel() {
  * (leap-year aware).
  */
 function nextNewYear(nowMs) {
-  let year = new Date(nowMs).getUTCFullYear();
-  let target = Date.UTC(year, 0, 1, 0, 0, 0, 0) - TZ_OFFSET * 3600000;
-  if (target <= nowMs) {
+  const tzShiftMs = TZ_OFFSET * 3600000;
+  // Compute year in THIS timezone and loop until target is strictly in the future
+  // (safe for large offsets like UTC+15 / UTC-15 around Jan 1)
+  let year = new Date(nowMs + tzShiftMs).getUTCFullYear();
+  let target = Date.UTC(year, 0, 1, 0, 0, 0, 0) - tzShiftMs;
+  while (target <= nowMs) {
     year += 1;
-    target = Date.UTC(year, 0, 1, 0, 0, 0, 0) - TZ_OFFSET * 3600000;
+    target = Date.UTC(year, 0, 1, 0, 0, 0, 0) - tzShiftMs;
   }
   return target;
 }
