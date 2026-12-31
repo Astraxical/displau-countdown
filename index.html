@@ -129,6 +129,7 @@
     font-weight: 700;
     letter-spacing: 0.03em;
     color: var(--mc-text);
+    text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 12px currentColor;
     white-space: nowrap;
     pointer-events: none;
     transition: color 0.4s;
@@ -411,6 +412,30 @@ const stage = document.getElementById('stage');
 const HOUR_MS = 3600 * 1000;
 const MARK_WINDOW_MS = 60 * 1000; // brief window for the two 1-hour 'mark' states (1 min)
 const PROG_CIRC = 2 * Math.PI * 47; // r = 47 in mini SVG
+const DAY_MS = 24 * HOUR_MS;
+
+// Exact same color gradient as the countdown pages (fixed 24h scale)
+const TIMER_COLOR_STOPS = [
+  { ratio: 1.0, color: '#00ff00' },
+  { ratio: 0.66, color: '#ccff00' },
+  { ratio: 0.5, color: '#ffcc00' },
+  { ratio: 0.25, color: '#ff6600' },
+  { ratio: 0.0, color: '#ff0000' }
+];
+
+function getTimerColor(ratio) {
+  if (ratio >= 1.0) return TIMER_COLOR_STOPS[0].color;
+  if (ratio <= 0.0) return TIMER_COLOR_STOPS[TIMER_COLOR_STOPS.length - 1].color;
+  for (let i = 0; i < TIMER_COLOR_STOPS.length - 1; i++) {
+    const a = TIMER_COLOR_STOPS[i];
+    const b = TIMER_COLOR_STOPS[i + 1];
+    if (ratio <= a.ratio && ratio >= b.ratio) {
+      const t = (a.ratio - ratio) / (a.ratio - b.ratio);
+      return interpHex(a.color, b.color, t);
+    }
+  }
+  return TIMER_COLOR_STOPS[TIMER_COLOR_STOPS.length - 1].color;
+}
 
 const MINI_SVG =
   '<svg class="mc-svg" viewBox="0 0 100 100" aria-hidden="true">' +
@@ -504,6 +529,14 @@ function updateMagicCircles() {
 
     const msUntil = nextT - now;   // time until next New Year (> 0)
     const msSince = now - prevT;   // time since most recent New Year (>= 0)
+
+    // Exact timer color on utc<offset>.html at this instant:
+    //  - during its 24h pause [prevT, prevT + DAY_MS): red #ff0000
+    //  - otherwise: fixed 24h scale min(1, msUntil / DAY_MS)
+    const timerRatio = msSince < DAY_MS ? 0 : Math.min(1, msUntil / DAY_MS);
+    const timerColor = getTimerColor(timerRatio);
+    n.el.style.setProperty('--mc-text', timerColor);
+    n.timerColor = timerColor;
 
     let state, title;
     if (msSince >= HOUR_MS && msSince < HOUR_MS + MARK_WINDOW_MS) {
