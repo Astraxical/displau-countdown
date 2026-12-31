@@ -152,6 +152,26 @@
     transition: opacity 0.3s;
   }
   .pause-hint.visible { opacity: 1; }
+  /* ===== SOUND TOGGLE (tiny, unobtrusive) ===== */
+  .sound-toggle {
+    position: fixed;
+    right: 12px;
+    bottom: 10px;
+    z-index: 5;
+    background: none;
+    border: none;
+    color: #fff;
+    opacity: 0.28;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 6px;
+    transition: opacity 0.2s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sound-toggle:hover { opacity: 0.85; }
+  .sound-toggle.on { opacity: 0.55; }
 </style>
 </head>
 <body>
@@ -162,6 +182,9 @@
 </div>
 
 <div class="pause-hint" id="pauseHint"></div>
+
+<audio id="songEl" preload="auto"></audio>
+<button class="sound-toggle" id="soundBtn" type="button" aria-label="Toggle sound" title="Enable sound" style="display:none">🔇</button>
 
 <script>
 /** Format: MM:SS.cc — hundredths (2 digits), dynamic leading-unit stripping */
@@ -481,6 +504,142 @@ function stopFireworks() {
 }
 /* =================== /FIREWORKS =================== */
 
+/* ===================== TIMED SONG (like newyear_song.py) ===================== */
+const SONG_LEAD_S = 160;          // 2:40 lead — playback starts at T-2:40 so song hits 2:40 AT zero
+const SONG_GRACE_S = 10 * 60;     // if opened after zero, play if within 10 min (matches python script)
+
+/** Local-only audio: plays song.mp3 ONLY on localhost / LAN / file:// — never on public domains */
+function isLocalAudioHost() {
+  if (typeof location === 'undefined') return false;
+  if (location.protocol === 'file:') return true;
+  const h = (location.hostname || '').toLowerCase();
+  if (h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]' || h.endsWith('.local')) return true;
+  if (/^10\./.test(h)) return true;
+  if (/^192\.168\./.test(h)) return true;
+  const m = h.match(/^172\.(\d+)\./);
+  if (m && +m[1] >= 16 && +m[1] <= 31) return true;
+  return false;
+}
+const LOCAL_AUDIO = isLocalAudioHost();
+
+const song = document.getElementById('songEl');
+const soundBtn = document.getElementById('soundBtn');
+let soundUnlocked = false;
+let unlocking = false;
+let songStarting = false;
+let songPlayedFor = 0;            // targetTime we already started playback for (once per cycle)
+let lastSongAttempt = 0;
+
+function updateSoundBtn() {
+  if (!soundBtn) return;
+  if (soundUnlocked && !song.muted) {
+    soundBtn.textContent = '🔊';
+    soundBtn.classList.add('on');
+  } else {
+    soundBtn.textContent = '🔇';
+    soundBtn.classList.toggle('on', soundUnlocked);
+  }
+}
+
+function maybeStartSong(now) {
+  if (!LOCAL_AUDIO) return;
+  if (!targetTime || songPlayedFor === targetTime || songStarting) return;
+  if (now - lastSongAttempt < 2000) return;
+
+  // Seconds relative to this page's New Year midnight (negative = before midnight)
+  const relSec = (now - targetTime) / 1000;
+  let seekS = null;
+
+  if (relSec >= -SONG_LEAD_S && relSec < 0) {
+    // Inside lead window [T-2:40, T): start at (160 + relSec) so 2:40 lands exactly on midnight
+    seekS = Math.max(0, SONG_LEAD_S + relSec);
+  } else if (relSec >= 0 && relSec < SONG_GRACE_S) {
+    // Within 10 min after midnight: jump straight to the 2:40 moment (matches newyear_song.py)
+    seekS = SONG_LEAD_S;
+  }
+  if (seekS === null) return;
+
+  lastSongAttempt = now;
+  const targetSnapshot = targetTime;
+  const startAt = function() {
+    if (targetTime !== targetSnapshot) return;
+    try { song.currentTime = seekS; } catch (e) {}
+    song.muted = false;
+    songStarting = true;
+    const p = song.play();
+    if (p && p.then) {
+      p.then(function() {
+        songStarting = false;
+        songPlayedFor = targetSnapshot;
+        soundUnlocked = true;
+        updateSoundBtn();
+      }).catch(function() {
+        // Autoplay blocked until user interacts — keep songPlayedFor unset so a tap starts it in sync
+        songStarting = false;
+        updateSoundBtn();
+      });
+    } else {
+      songStarting = false;
+      songPlayedFor = targetSnapshot;
+    }
+  };
+
+  if (song.readyState >= 1) {
+    startAt();
+  } else {
+    songStarting = true;
+    song.addEventListener('loadedmetadata', function() {
+      songStarting = false;
+      startAt();
+    }, { once: true });
+    song.load();
+  }
+}
+
+function unlockAudio() {
+  if (!LOCAL_AUDIO) return;
+  if (soundUnlocked || unlocking || songStarting) return;
+  unlocking = true;
+  songStarting = true;
+  song.muted = true;
+  const done = function(ok) {
+    song.pause();
+    try { song.currentTime = 0; } catch (e) {}
+    song.muted = false;
+    songStarting = false;
+    unlocking = false;
+    if (ok) { soundUnlocked = true; lastSongAttempt = 0; }
+    updateSoundBtn();
+    if (ok) maybeStartSong(Date.now());
+  };
+  const p = song.play();
+  if (p && p.then) p.then(function() { done(true); }).catch(function() { done(false); });
+  else done(true);
+}
+
+if (LOCAL_AUDIO) {
+  song.src = 'song.mp3';
+  song.load();
+  if (soundBtn) {
+    soundBtn.style.display = 'block';
+    soundBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (!soundUnlocked) { unlockAudio(); return; }
+      song.muted = !song.muted;
+      updateSoundBtn();
+    });
+  }
+  song.addEventListener('playing', function() {
+    soundUnlocked = true;
+    updateSoundBtn();
+  });
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  document.addEventListener('keydown', unlockAudio);
+} else if (soundBtn) {
+  soundBtn.style.display = 'none';
+}
+/* =================== /TIMED SONG =================== */
+
 function tick() {
   const now = Date.now();
 
@@ -503,6 +662,7 @@ function tick() {
       hint.classList.add('visible');
       hint.textContent = '🎆 Pausing · resuming in ' + formatTime(pauseLeft);
       document.title = tzLabel() + ' · pausing';
+      maybeStartSong(now);
       return;
     }
   }
@@ -526,6 +686,7 @@ function tick() {
   const color = getColorForRatio(ratio);
   updateDisplay(formatTime(Math.max(0, remaining)), color);
   document.title = formatTime(Math.max(0, remaining)).split('.')[0] + ' · ' + tzLabel();
+  maybeStartSong(now);
 }
 
 window.addEventListener('resize', function() { lastShape = null; fitDisplay(); resizeFx(); });
